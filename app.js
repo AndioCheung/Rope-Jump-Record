@@ -191,6 +191,7 @@
     lastSyncInfo: document.getElementById("lastSyncInfo"),
     exportJsonBtn: document.getElementById("exportJsonBtn"),
     exportAllCsvBtn: document.getElementById("exportAllCsvBtn"),
+    checkAppUpdateBtn: document.getElementById("checkAppUpdateBtn"),
     importJsonInput: document.getElementById("importJsonInput"),
     demoOrResetBtn: document.getElementById("demoOrResetBtn"),
     clearAllDataBtn: document.getElementById("clearAllDataBtn"),
@@ -3164,6 +3165,31 @@
     showToast("已匯出全部成績 CSV");
   });
 
+  if (el.checkAppUpdateBtn) {
+    el.checkAppUpdateBtn.addEventListener("click", async () => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        showToast("目前處於離線狀態，請連線後再更新版本");
+        return;
+      }
+      showToast("正在抓取最新版本...");
+      try {
+        if (typeof caches !== "undefined") {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        }
+      } catch (e) {
+        // ignore and proceed to reload
+      }
+      if (typeof location !== "undefined" && location.reload) {
+        location.reload();
+      }
+    });
+  }
+
   el.exportStudentCsvBtn.addEventListener("click", () => {
     const s = getStudent(nav.studentId);
     const ev = getEvent(nav.eventId);
@@ -3413,13 +3439,22 @@
     });
   }
 
-  // Register Service Worker for full offline gymnasium usage
+  // Register Service Worker for full offline gymnasium usage (with auto-refresh on update)
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator && typeof location !== "undefined" && (location.protocol === "https:" || location.protocol === "http:")) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && !refreshing) {
+        refreshing = true;
+        location.reload();
+      }
+    });
     navigator.serviceWorker
-      .register("./sw.js")
-      .then(() => {
+      .register("./sw.js", { updateViaCache: "none" })
+      .then((reg) => {
         swRegistered = true;
         updateOfflineStatusUI();
+        if (reg && reg.update) reg.update().catch(() => {});
       })
       .catch((err) => {
         console.warn("SW registration skipped:", err);
