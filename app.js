@@ -64,10 +64,10 @@
 
   // DOM Elements
   const el = {
+    topbarBrandGroup: document.getElementById("topbarBrandGroup"),
     backBtn: document.getElementById("backBtn"),
     homeLogoBtn: document.getElementById("homeLogoBtn"),
     breadcrumbText: document.getElementById("breadcrumbText"),
-    openBatchBtn: document.getElementById("openBatchBtn"),
     benchmarksBtn: document.getElementById("benchmarksBtn"),
     manageEventsBtn: document.getElementById("manageEventsBtn"),
     dataMenuBtn: document.getElementById("dataMenuBtn"),
@@ -196,6 +196,17 @@
     editModalForm: document.getElementById("editModalForm"),
     editModalFields: document.getElementById("editModalFields"),
     editModalSubmitBtn: document.getElementById("editModalSubmitBtn"),
+
+    cropModal: document.getElementById("cropModal"),
+    cropStage: document.getElementById("cropStage"),
+    cropCanvas: document.getElementById("cropCanvas"),
+    cropZoomSlider: document.getElementById("cropZoomSlider"),
+    cropZoomOutBtn: document.getElementById("cropZoomOutBtn"),
+    cropZoomInBtn: document.getElementById("cropZoomInBtn"),
+    cropResetBtn: document.getElementById("cropResetBtn"),
+    closeCropModalBtn: document.getElementById("closeCropModalBtn"),
+    cancelCropBtn: document.getElementById("cancelCropBtn"),
+    applyCropBtn: document.getElementById("applyCropBtn"),
 
     toast: document.getElementById("toast"),
   };
@@ -612,6 +623,9 @@
     el.viewBatch.classList.toggle("active", view === "batch");
 
     el.backBtn.classList.toggle("hidden", view === "students");
+    if (el.topbarBrandGroup) {
+      el.topbarBrandGroup.classList.toggle("has-back", view !== "students");
+    }
 
     if (view === "students") {
       el.breadcrumbText.textContent = "所有學生";
@@ -1773,22 +1787,196 @@
       refreshPreview();
     });
 
-    document.getElementById("editAvatarFileInput").addEventListener("change", async (e) => {
+    document.getElementById("editAvatarFileInput").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
+      e.target.value = "";
       if (!file) return;
-      try {
-        const dataUrl = await resizeImageToDataUrl(file, 160);
+      openPhotoCropper(file, (croppedDataUrl) => {
         draftAvatar.avatarType = "image";
-        draftAvatar.avatarImage = dataUrl;
+        draftAvatar.avatarImage = croppedDataUrl;
         refreshPreview();
-      } catch (err) {
-        showToast("無法讀取圖片，請換另一張相片");
-      }
+      });
     });
 
     renderTagEditor();
     setTimeout(() => nameInput.focus(), 40);
   }
+
+  // --- Interactive Avatar Photo Cropper (Touch + Mouse + Zoom) ---
+  const CROP_STAGE_SIZE = 260;
+  let cropSession = null;
+
+  function clampCropOffsets() {
+    if (!cropSession) return;
+    const drawW = cropSession.img.naturalWidth * cropSession.baseScale * cropSession.zoom;
+    const drawH = cropSession.img.naturalHeight * cropSession.baseScale * cropSession.zoom;
+    const maxX = Math.max(0, (drawW - CROP_STAGE_SIZE) / 2);
+    const maxY = Math.max(0, (drawH - CROP_STAGE_SIZE) / 2);
+    cropSession.offsetX = Math.min(maxX, Math.max(-maxX, cropSession.offsetX));
+    cropSession.offsetY = Math.min(maxY, Math.max(-maxY, cropSession.offsetY));
+  }
+
+  function drawCropCanvas() {
+    if (!cropSession || !el.cropCanvas || !el.cropCanvas.getContext) return;
+    clampCropOffsets();
+    const ctx = el.cropCanvas.getContext("2d");
+    const { img, baseScale, zoom, offsetX, offsetY } = cropSession;
+    const drawW = img.naturalWidth * baseScale * zoom;
+    const drawH = img.naturalHeight * baseScale * zoom;
+    const x = (CROP_STAGE_SIZE - drawW) / 2 + offsetX;
+    const y = (CROP_STAGE_SIZE - drawH) / 2 + offsetY;
+
+    ctx.clearRect(0, 0, CROP_STAGE_SIZE, CROP_STAGE_SIZE);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, CROP_STAGE_SIZE, CROP_STAGE_SIZE);
+    ctx.drawImage(img, x, y, drawW, drawH);
+
+    // Subtle 3x3 alignment grid
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 2; i++) {
+      const pos = (CROP_STAGE_SIZE / 3) * i;
+      ctx.beginPath();
+      ctx.moveTo(pos, 0);
+      ctx.lineTo(pos, CROP_STAGE_SIZE);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, pos);
+      ctx.lineTo(CROP_STAGE_SIZE, pos);
+      ctx.stroke();
+    }
+  }
+
+  function closePhotoCropper() {
+    cropSession = null;
+    el.cropModal.classList.add("hidden");
+  }
+
+  function openPhotoCropper(file, onApply) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const baseScale = Math.max(CROP_STAGE_SIZE / w, CROP_STAGE_SIZE / h);
+        cropSession = {
+          img,
+          baseScale,
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0,
+          onApply,
+          pointers: new Map(),
+          pinchStartDist: 0,
+          pinchStartZoom: 1,
+        };
+        el.cropZoomSlider.value = "1";
+        el.cropModal.classList.remove("hidden");
+        drawCropCanvas();
+      };
+      img.onerror = () => showToast("無法讀取圖片，請換另一張相片");
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => showToast("無法讀取圖片，請換另一張相片");
+    reader.readAsDataURL(file);
+  }
+
+  function setCropZoom(newZoom) {
+    if (!cropSession) return;
+    cropSession.zoom = Math.min(3.5, Math.max(1, Number(newZoom) || 1));
+    el.cropZoomSlider.value = String(cropSession.zoom);
+    drawCropCanvas();
+  }
+
+  el.cropZoomSlider.addEventListener("input", () => setCropZoom(parseFloat(el.cropZoomSlider.value)));
+  el.cropZoomInBtn.addEventListener("click", () => cropSession && setCropZoom(cropSession.zoom + 0.25));
+  el.cropZoomOutBtn.addEventListener("click", () => cropSession && setCropZoom(cropSession.zoom - 0.25));
+  el.cropResetBtn.addEventListener("click", () => {
+    if (!cropSession) return;
+    cropSession.zoom = 1;
+    cropSession.offsetX = 0;
+    cropSession.offsetY = 0;
+    el.cropZoomSlider.value = "1";
+    drawCropCanvas();
+  });
+
+  el.closeCropModalBtn.addEventListener("click", closePhotoCropper);
+  el.cancelCropBtn.addEventListener("click", closePhotoCropper);
+  el.cropModal.addEventListener("click", (e) => {
+    if (e.target === el.cropModal) closePhotoCropper();
+  });
+
+  el.applyCropBtn.addEventListener("click", () => {
+    if (!cropSession) return;
+    const OUT = 200;
+    const ratio = OUT / CROP_STAGE_SIZE;
+    const { img, baseScale, zoom, offsetX, offsetY, onApply } = cropSession;
+    const drawW = img.naturalWidth * baseScale * zoom;
+    const drawH = img.naturalHeight * baseScale * zoom;
+    const x = (CROP_STAGE_SIZE - drawW) / 2 + offsetX;
+    const y = (CROP_STAGE_SIZE - drawH) / 2 + offsetY;
+
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = OUT;
+    outCanvas.height = OUT;
+    const outCtx = outCanvas.getContext("2d");
+    outCtx.fillStyle = "#ffffff";
+    outCtx.fillRect(0, 0, OUT, OUT);
+    outCtx.drawImage(img, x * ratio, y * ratio, drawW * ratio, drawH * ratio);
+    const dataUrl = outCanvas.toDataURL("image/jpeg", 0.86);
+
+    closePhotoCropper();
+    if (typeof onApply === "function") onApply(dataUrl);
+  });
+
+  // Pointer drag & two-finger pinch zoom inside crop stage
+  el.cropStage.addEventListener("pointerdown", (e) => {
+    if (!cropSession) return;
+    e.preventDefault();
+    if (el.cropStage.setPointerCapture) el.cropStage.setPointerCapture(e.pointerId);
+    cropSession.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (cropSession.pointers.size === 2) {
+      const pts = Array.from(cropSession.pointers.values());
+      cropSession.pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      cropSession.pinchStartZoom = cropSession.zoom;
+    }
+  });
+
+  el.cropStage.addEventListener("pointermove", (e) => {
+    if (!cropSession || !cropSession.pointers.has(e.pointerId)) return;
+    e.preventDefault();
+    const prev = cropSession.pointers.get(e.pointerId);
+    cropSession.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (cropSession.pointers.size === 1) {
+      cropSession.offsetX += e.clientX - prev.x;
+      cropSession.offsetY += e.clientY - prev.y;
+      drawCropCanvas();
+    } else if (cropSession.pointers.size === 2 && cropSession.pinchStartDist > 0) {
+      const pts = Array.from(cropSession.pointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      setCropZoom(cropSession.pinchStartZoom * (dist / cropSession.pinchStartDist));
+    }
+  });
+
+  const endCropPointer = (e) => {
+    if (!cropSession) return;
+    cropSession.pointers.delete(e.pointerId);
+    if (cropSession.pointers.size < 2) cropSession.pinchStartDist = 0;
+  };
+  el.cropStage.addEventListener("pointerup", endCropPointer);
+  el.cropStage.addEventListener("pointercancel", endCropPointer);
+
+  el.cropStage.addEventListener(
+    "wheel",
+    (e) => {
+      if (!cropSession) return;
+      e.preventDefault();
+      setCropZoom(cropSession.zoom + (e.deltaY < 0 ? 0.12 : -0.12));
+    },
+    { passive: false }
+  );
 
   // --- Benchmarks Manager Modal ---
   let bmDraftRanks = ["", "", "", ""];
@@ -1915,7 +2103,6 @@
 
   el.openAddStudentBtn.addEventListener("click", () => openStudentModal(null));
   el.emptyAddStudentBtn.addEventListener("click", () => openStudentModal(null));
-  el.openBatchBtn.addEventListener("click", () => goTo("batch"));
   el.homeBatchBtn.addEventListener("click", () => goTo("batch"));
 
   el.benchmarksBtn.addEventListener("click", () => {
@@ -3181,6 +3368,16 @@
     window.addEventListener("online", () => {
       updateOfflineStatusUI();
     });
+    // Prevent accidental iOS Safari pinch-zoom on the page (cropper uses pointer events)
+    document.addEventListener(
+      "gesturestart",
+      (e) => {
+        if (!e.target || !e.target.closest || !e.target.closest("#cropStage")) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
   }
 
   // Re-render chart cleanly on resize

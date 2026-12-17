@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>跳繩訓練紀錄｜學生進度追蹤系統</title>
   <meta name="theme-color" content="#0f766e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,12 +18,12 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="brand-group">
+        <div class="brand-group" id="topbarBrandGroup">
           <button id="backBtn" class="icon-btn hidden" type="button" aria-label="返回上一頁">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
               <path d="M15 18l-6-6 6-6"/>
             </svg>
-            <span>返回</span>
+            <span class="back-label">返回</span>
           </button>
           <div class="brand" id="homeLogoBtn" role="button" tabindex="0">
             <span class="brand-badge" aria-hidden="true">
@@ -33,7 +33,7 @@
                 <circle cx="12" cy="12" r="2"/>
               </svg>
             </span>
-            <div>
+            <div class="brand-text">
               <div class="brand-title">跳繩訓練紀錄</div>
               <div class="brand-sub" id="breadcrumbText">所有學生</div>
             </div>
@@ -41,13 +41,7 @@
         </div>
 
         <div class="topbar-actions">
-          <button id="openBatchBtn" class="secondary-btn" type="button" title="同場快速批量記錄多位學生成績">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-            </svg>
-            <span class="hide-sm">批量記分</span>
-          </button>
-          <button id="benchmarksBtn" class="ghost-btn" type="button" title="管理歷年比賽成績">
+          <button id="benchmarksBtn" class="ghost-btn topbar-icon-btn" type="button" title="管理歷年比賽成績" aria-label="比賽成績庫">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
               <path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
@@ -56,14 +50,14 @@
             </svg>
             <span class="hide-sm">比賽成績庫</span>
           </button>
-          <button id="manageEventsBtn" class="ghost-btn" type="button" title="管理跳繩項目">
+          <button id="manageEventsBtn" class="ghost-btn topbar-icon-btn" type="button" title="管理跳繩項目" aria-label="管理項目">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
               <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
             </svg>
             <span class="hide-sm">管理項目</span>
           </button>
-          <button id="dataMenuBtn" class="ghost-btn" type="button" title="備份與匯出">
+          <button id="dataMenuBtn" class="ghost-btn topbar-icon-btn" type="button" title="備份與匯出" aria-label="備份與匯出">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="7 10 12 15 17 10"/>
@@ -552,6 +546,35 @@
           <button type="submit" class="primary-btn" id="editModalSubmitBtn">儲存變更</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Interactive Avatar Photo Cropper -->
+  <div id="cropModal" class="modal-backdrop modal-layer-top hidden" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="cropModalTitle">調整與剪裁頭像相片</h3>
+        <button type="button" class="close-modal-btn" id="closeCropModalBtn" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body stack-gap">
+        <p class="muted-text" style="text-align:center;">用手指拖曳相片移動位置，並用下方拉桿放大縮小。</p>
+        <div class="crop-stage-wrap">
+          <div class="crop-stage" id="cropStage">
+            <canvas id="cropCanvas" width="260" height="260"></canvas>
+            <div class="crop-frame-overlay" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="crop-zoom-row">
+          <button type="button" id="cropZoomOutBtn" class="mini-btn" aria-label="縮小">−</button>
+          <input id="cropZoomSlider" type="range" min="1" max="3.5" step="0.02" value="1" aria-label="縮放比例" />
+          <button type="button" id="cropZoomInBtn" class="mini-btn" aria-label="放大">+</button>
+          <button type="button" id="cropResetBtn" class="mini-btn">重設</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelCropBtn" class="ghost-btn">取消</button>
+          <button type="button" id="applyCropBtn" class="primary-btn">✓ 套用剪裁</button>
+        </div>
+      </div>
     </div>
   </div>
 
