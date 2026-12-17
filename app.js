@@ -38,12 +38,14 @@
   // App state
   let state = loadState();
   let nav = {
-    view: "students", // 'students' | 'events' | 'detail' | 'batch'
+    view: "students", // 'students' | 'events' | 'detail' | 'batch' | 'studentForm' | 'manageEvents' | 'benchmarks' | 'data'
     studentId: null,
     eventId: null,
     range: "all", // 'all' | '10' | '30d'
     selectedTags: [],
+    returnTo: null,
   };
+  let studentFormContext = null;
 
   let batchState = {
     eventId: null,
@@ -76,6 +78,17 @@
     viewEvents: document.getElementById("viewEvents"),
     viewEventDetail: document.getElementById("viewEventDetail"),
     viewBatch: document.getElementById("viewBatch"),
+    viewStudentForm: document.getElementById("viewStudentForm"),
+    viewManageEvents: document.getElementById("viewManageEvents"),
+    viewBenchmarks: document.getElementById("viewBenchmarks"),
+    viewData: document.getElementById("viewData"),
+
+    studentFormTitle: document.getElementById("studentFormTitle"),
+    studentFormSubtitle: document.getElementById("studentFormSubtitle"),
+    studentForm: document.getElementById("studentForm"),
+    studentFormFields: document.getElementById("studentFormFields"),
+    cancelStudentFormBtn: document.getElementById("cancelStudentFormBtn"),
+    submitStudentFormBtn: document.getElementById("submitStudentFormBtn"),
 
     openAddStudentBtn: document.getElementById("openAddStudentBtn"),
     emptyAddStudentBtn: document.getElementById("emptyAddStudentBtn"),
@@ -152,8 +165,7 @@
     batchClearInputsBtn: document.getElementById("batchClearInputsBtn"),
     batchSaveAllBtn: document.getElementById("batchSaveAllBtn"),
 
-    // Benchmarks modal
-    benchmarksModal: document.getElementById("benchmarksModal"),
+    // Benchmarks page
     benchmarkForm: document.getElementById("benchmarkForm"),
     bmYear: document.getElementById("bmYear"),
     bmName: document.getElementById("bmName"),
@@ -170,12 +182,10 @@
     bmFilterEvent: document.getElementById("bmFilterEvent"),
     benchmarksList: document.getElementById("benchmarksList"),
 
-    eventsModal: document.getElementById("eventsModal"),
     addEventForm: document.getElementById("addEventForm"),
     newEventName: document.getElementById("newEventName"),
     manageEventsList: document.getElementById("manageEventsList"),
 
-    dataModal: document.getElementById("dataModal"),
     offlineStatusBox: document.getElementById("offlineStatusBox"),
     offlineStatusTitle: document.getElementById("offlineStatusTitle"),
     lastSyncInfo: document.getElementById("lastSyncInfo"),
@@ -185,7 +195,8 @@
     demoOrResetBtn: document.getElementById("demoOrResetBtn"),
     clearAllDataBtn: document.getElementById("clearAllDataBtn"),
 
-    mergeModal: document.getElementById("mergeModal"),
+    mergePreviewCard: document.getElementById("mergePreviewCard"),
+    closeMergePreviewBtn: document.getElementById("closeMergePreviewBtn"),
     mergeFileDesc: document.getElementById("mergeFileDesc"),
     mergePreviewBox: document.getElementById("mergePreviewBox"),
     confirmSmartMergeBtn: document.getElementById("confirmSmartMergeBtn"),
@@ -607,25 +618,65 @@
   }
 
   // --- Navigation ---
+  const SUB_UTILITY_VIEWS = new Set(["studentForm", "manageEvents", "benchmarks", "data"]);
+
+  function captureCurrentRoute() {
+    if (SUB_UTILITY_VIEWS.has(nav.view) && nav.returnTo) {
+      return nav.returnTo;
+    }
+    return { view: nav.view, studentId: nav.studentId, eventId: nav.eventId };
+  }
+
+  function navigateBack() {
+    if (SUB_UTILITY_VIEWS.has(nav.view) && nav.returnTo) {
+      const target = nav.returnTo;
+      nav.returnTo = null;
+      goTo(target.view, { studentId: target.studentId, eventId: target.eventId });
+      return;
+    }
+    if (nav.view === "detail") {
+      goTo("events", { studentId: nav.studentId });
+    } else {
+      goTo("students");
+    }
+  }
+
   function goTo(view, opts = {}) {
+    if (SUB_UTILITY_VIEWS.has(view)) {
+      nav.returnTo = opts.returnTo !== undefined ? opts.returnTo : captureCurrentRoute();
+    } else {
+      nav.returnTo = null;
+    }
+
     nav.view = view;
     if (opts.studentId !== undefined) nav.studentId = opts.studentId;
     if (opts.eventId !== undefined) nav.eventId = opts.eventId;
 
-    el.viewStudents.classList.toggle("hidden", view !== "students");
-    el.viewEvents.classList.toggle("hidden", view !== "events");
-    el.viewEventDetail.classList.toggle("hidden", view !== "detail");
-    el.viewBatch.classList.toggle("hidden", view !== "batch");
+    const viewsMap = {
+      students: el.viewStudents,
+      events: el.viewEvents,
+      detail: el.viewEventDetail,
+      batch: el.viewBatch,
+      studentForm: el.viewStudentForm,
+      manageEvents: el.viewManageEvents,
+      benchmarks: el.viewBenchmarks,
+      data: el.viewData,
+    };
 
-    el.viewStudents.classList.toggle("active", view === "students");
-    el.viewEvents.classList.toggle("active", view === "events");
-    el.viewEventDetail.classList.toggle("active", view === "detail");
-    el.viewBatch.classList.toggle("active", view === "batch");
+    Object.entries(viewsMap).forEach(([key, section]) => {
+      if (!section) return;
+      section.classList.toggle("hidden", view !== key);
+      section.classList.toggle("active", view === key);
+    });
 
     el.backBtn.classList.toggle("hidden", view === "students");
     if (el.topbarBrandGroup) {
       el.topbarBrandGroup.classList.toggle("has-back", view !== "students");
     }
+
+    el.benchmarksBtn.classList.toggle("is-active", view === "benchmarks");
+    el.manageEventsBtn.classList.toggle("is-active", view === "manageEvents");
+    el.dataMenuBtn.classList.toggle("is-active", view === "data");
 
     if (view === "students") {
       el.breadcrumbText.textContent = "所有學生";
@@ -657,6 +708,25 @@
       batchState.isTimeEdited = false;
       el.batchDateTime.value = toDatetimeLocalValue(Date.now());
       renderBatchView();
+    } else if (view === "studentForm") {
+      stopClock();
+      const isEdit = Boolean(opts.editStudentId);
+      el.breadcrumbText.textContent = isEdit ? "編輯學生資料" : "新增學生";
+      renderStudentFormPage(opts.editStudentId || null);
+    } else if (view === "manageEvents") {
+      el.breadcrumbText.textContent = "管理跳繩項目";
+      stopClock();
+      renderManageEventsList();
+    } else if (view === "benchmarks") {
+      el.breadcrumbText.textContent = "歷年比賽成績庫";
+      stopClock();
+      setupBenchmarksPage(opts.preselectEventId || null, opts.defaultStudent || null);
+    } else if (view === "data") {
+      el.breadcrumbText.textContent = "資料備份與匯出";
+      stopClock();
+      pendingImportPlan = null;
+      el.mergePreviewCard.classList.add("hidden");
+      updateOfflineStatusUI();
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1246,7 +1316,7 @@
         </div>
       `;
       const btn = document.getElementById("quickSetBioBtn");
-      if (btn) btn.addEventListener("click", () => openStudentModal(student.id));
+      if (btn) btn.addEventListener("click", () => goTo("studentForm", { editStudentId: student.id }));
       return;
     }
 
@@ -1258,7 +1328,7 @@
         </div>
       `;
       const btn = document.getElementById("quickAddBmInlineBtn");
-      if (btn) btn.addEventListener("click", () => openBenchmarksModal(ev.id));
+      if (btn) btn.addEventListener("click", () => goTo("benchmarks", { preselectEventId: ev.id }));
       return;
     }
 
@@ -1272,7 +1342,7 @@
         </div>
       `;
       const btn = document.getElementById("quickAddMatchedBmBtn");
-      if (btn) btn.addEventListener("click", () => openBenchmarksModal(ev.id, student));
+      if (btn) btn.addEventListener("click", () => goTo("benchmarks", { preselectEventId: ev.id, defaultStudent: student }));
       return;
     }
 
@@ -1558,11 +1628,14 @@
     return true;
   }
 
-  // --- Add / Edit Student Modal (Unified, Clean) ---
-  function openStudentModal(studentId = null) {
+  // --- Add / Edit Student Dedicated Page ---
+  function renderStudentFormPage(studentId = null) {
     const isEdit = Boolean(studentId);
     const s = isEdit ? getStudent(studentId) : null;
-    if (isEdit && !s) return;
+    if (isEdit && !s) {
+      goTo("students");
+      return;
+    }
 
     const draftAvatar = {
       color: s ? s.color || pickColor(s.name) : AVATAR_COLORS[state.students.length % AVATAR_COLORS.length],
@@ -1586,14 +1659,20 @@
 
     const initAge = s ? calculateAge(s.birthday) : null;
 
-    openEditModal({
+    studentFormContext = {
       type: isEdit ? "student-edit" : "student-add",
       id: s ? s.id : null,
       draftAvatar,
       draftTags,
-      title: isEdit ? "編輯學生資料" : "新增學生",
-      submitText: isEdit ? "儲存變更" : "新增學生",
-      fieldsHtml: `
+    };
+
+    el.studentFormTitle.textContent = isEdit ? "編輯學生資料" : "新增學生";
+    el.studentFormSubtitle.textContent = isEdit
+      ? "修改學生姓名、性別、生日、多標籤或調整剪裁頭像。"
+      : "填寫學生基本資料、出生日期（自動計齡）、多標籤與頭像。";
+    el.submitStudentFormBtn.textContent = isEdit ? "儲存變更" : "新增學生";
+
+    el.studentFormFields.innerHTML = `
         <div class="field-box">
           <label class="field-label" for="editStuName">學生姓名 *</label>
           <input id="editStuName" type="text" maxlength="40" value="${s ? escapeHtml(s.name) : ""}" placeholder="例如：陳小明" required />
@@ -1652,8 +1731,7 @@
             <div class="color-swatches" id="editColorSwatches">${colorSwatches}</div>
           </div>
         </div>
-      `,
-    });
+      `;
 
     const previewEl = document.getElementById("editAvatarPreview");
     const nameInput = document.getElementById("editStuName");
@@ -2029,7 +2107,7 @@
     renderBmRanksGrid();
   }
 
-  function openBenchmarksModal(preselectEventId = null, defaultStudent = null) {
+  function setupBenchmarksPage(preselectEventId = null, defaultStudent = null) {
     const eventOptions = state.events
       .map((ev) => `<option value="${ev.id}">${escapeHtml(ev.name)}</option>`)
       .join("");
@@ -2041,8 +2119,6 @@
 
     resetBenchmarkForm(preselectEventId, defaultStudent);
     renderBenchmarksList();
-    el.benchmarksModal.classList.remove("hidden");
-    setTimeout(() => el.bmName.focus(), 50);
   }
 
   function renderBenchmarksList() {
@@ -2085,13 +2161,7 @@
   }
 
   // --- Event Handlers ---
-  el.backBtn.addEventListener("click", () => {
-    if (nav.view === "detail") {
-      goTo("events", { studentId: nav.studentId });
-    } else {
-      goTo("students");
-    }
-  });
+  el.backBtn.addEventListener("click", navigateBack);
 
   el.homeLogoBtn.addEventListener("click", () => goTo("students"));
   el.homeLogoBtn.addEventListener("keydown", (e) => {
@@ -2101,16 +2171,17 @@
     }
   });
 
-  el.openAddStudentBtn.addEventListener("click", () => openStudentModal(null));
-  el.emptyAddStudentBtn.addEventListener("click", () => openStudentModal(null));
+  el.openAddStudentBtn.addEventListener("click", () => goTo("studentForm", { editStudentId: null }));
+  el.emptyAddStudentBtn.addEventListener("click", () => goTo("studentForm", { editStudentId: null }));
+  el.cancelStudentFormBtn.addEventListener("click", navigateBack);
   el.homeBatchBtn.addEventListener("click", () => goTo("batch"));
 
   el.benchmarksBtn.addEventListener("click", () => {
-    openBenchmarksModal(nav.view === "detail" ? nav.eventId : null);
+    goTo("benchmarks", { preselectEventId: nav.view === "detail" ? nav.eventId : null });
   });
 
   el.addBenchmarkFromDetailBtn.addEventListener("click", () => {
-    openBenchmarksModal(nav.eventId, getStudent(nav.studentId));
+    goTo("benchmarks", { preselectEventId: nav.eventId, defaultStudent: getStudent(nav.studentId) });
   });
 
   el.studentSearchInput.addEventListener("input", renderStudentsView);
@@ -2120,7 +2191,7 @@
     const editBtn = e.target.closest("[data-edit-stu]");
     if (editBtn) {
       e.stopPropagation();
-      openStudentModal(editBtn.getAttribute("data-edit-stu"));
+      goTo("studentForm", { editStudentId: editBtn.getAttribute("data-edit-stu") });
       return;
     }
     const card = e.target.closest("[data-student-id]");
@@ -2184,8 +2255,8 @@
   });
 
   // Student banner actions
-  el.editStudentBtn.addEventListener("click", () => openStudentModal(nav.studentId));
-  el.activeStudentAvatarBtn.addEventListener("click", () => openStudentModal(nav.studentId));
+  el.editStudentBtn.addEventListener("click", () => goTo("studentForm", { editStudentId: nav.studentId }));
+  el.activeStudentAvatarBtn.addEventListener("click", () => goTo("studentForm", { editStudentId: nav.studentId }));
 
   el.deleteStudentBtn.addEventListener("click", () => {
     const s = getStudent(nav.studentId);
@@ -2601,13 +2672,7 @@
     }
   });
 
-  // --- Manage Events Modal ---
-  function openEventsModal() {
-    renderManageEventsList();
-    el.eventsModal.classList.remove("hidden");
-    setTimeout(() => el.newEventName.focus(), 50);
-  }
-
+  // --- Manage Events Page ---
   function renderManageEventsList() {
     el.manageEventsList.innerHTML = state.events
       .map((ev) => {
@@ -2628,8 +2693,8 @@
       .join("");
   }
 
-  el.manageEventsBtn.addEventListener("click", openEventsModal);
-  el.quickAddEventBtn.addEventListener("click", openEventsModal);
+  el.manageEventsBtn.addEventListener("click", () => goTo("manageEvents"));
+  el.quickAddEventBtn.addEventListener("click", () => goTo("manageEvents"));
 
   el.addEventForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -2702,7 +2767,65 @@
     }
   });
 
-  // --- Shared Edit Modal ---
+  // --- Dedicated Student Form Submit ---
+  el.studentForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!studentFormContext) return;
+
+    const name = document.getElementById("editStuName").value.trim();
+    const gender = document.getElementById("editStuGender").value;
+    const birthday = document.getElementById("editStuBirthday").value;
+    const pendingTagInput = document.getElementById("editTagInput");
+    if (pendingTagInput && pendingTagInput.value.trim()) {
+      pendingTagInput.value
+        .split(/[,，、]+/)
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .forEach((t) => {
+          if (!studentFormContext.draftTags.includes(t)) studentFormContext.draftTags.push(t);
+        });
+    }
+    if (!name) return;
+
+    if (studentFormContext.type === "student-add") {
+      const newStu = {
+        id: uid("stu"),
+        name,
+        gender,
+        birthday,
+        tags: [...studentFormContext.draftTags],
+        color: studentFormContext.draftAvatar.color,
+        avatarType: studentFormContext.draftAvatar.avatarType,
+        avatarEmoji: studentFormContext.draftAvatar.avatarEmoji,
+        avatarImage: studentFormContext.draftAvatar.avatarImage,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      state.students.unshift(newStu);
+      saveState();
+      studentFormContext = null;
+      navigateBack();
+      showToast(`已新增學生「${name}」`);
+    } else {
+      const stu = getStudent(studentFormContext.id);
+      if (!stu) return;
+      stu.name = name;
+      stu.gender = gender;
+      stu.birthday = birthday;
+      stu.tags = [...studentFormContext.draftTags];
+      stu.color = studentFormContext.draftAvatar.color;
+      stu.avatarType = studentFormContext.draftAvatar.avatarType;
+      stu.avatarEmoji = studentFormContext.draftAvatar.avatarEmoji;
+      stu.avatarImage = studentFormContext.draftAvatar.avatarImage;
+      stu.updatedAt = Date.now();
+      saveState();
+      studentFormContext = null;
+      navigateBack();
+      showToast("已更新學生資料");
+    }
+  });
+
+  // --- Shared Quick Edit Modal (Record / Event Rename) ---
   function openEditModal(ctx) {
     editContext = ctx;
     el.editModalTitle.textContent = ctx.title;
@@ -2715,64 +2838,7 @@
     e.preventDefault();
     if (!editContext) return;
 
-    if (editContext.type === "student-add" || editContext.type === "student-edit") {
-      const name = document.getElementById("editStuName").value.trim();
-      const gender = document.getElementById("editStuGender").value;
-      const birthday = document.getElementById("editStuBirthday").value;
-      const pendingTagInput = document.getElementById("editTagInput");
-      if (pendingTagInput && pendingTagInput.value.trim()) {
-        pendingTagInput.value
-          .split(/[,，、]+/)
-          .map((t) => t.trim())
-          .filter(Boolean)
-          .forEach((t) => {
-            if (!editContext.draftTags.includes(t)) editContext.draftTags.push(t);
-          });
-      }
-      if (!name) return;
-
-      if (editContext.type === "student-add") {
-        const newStu = {
-          id: uid("stu"),
-          name,
-          gender,
-          birthday,
-          tags: [...editContext.draftTags],
-          color: editContext.draftAvatar.color,
-          avatarType: editContext.draftAvatar.avatarType,
-          avatarEmoji: editContext.draftAvatar.avatarEmoji,
-          avatarImage: editContext.draftAvatar.avatarImage,
-          createdAt: Date.now(),
-        };
-        state.students.unshift(newStu);
-        saveState();
-        renderStudentsView();
-        showToast(`已新增學生「${name}」`);
-      } else {
-        const stu = getStudent(editContext.id);
-        if (!stu) return;
-        stu.name = name;
-        stu.gender = gender;
-        stu.birthday = birthday;
-        stu.tags = [...editContext.draftTags];
-        stu.color = editContext.draftAvatar.color;
-        stu.avatarType = editContext.draftAvatar.avatarType;
-        stu.avatarEmoji = editContext.draftAvatar.avatarEmoji;
-        stu.avatarImage = editContext.draftAvatar.avatarImage;
-        stu.updatedAt = Date.now();
-        saveState();
-        if (nav.view === "events") {
-          el.breadcrumbText.textContent = `${stu.name} › 選擇項目`;
-          renderEventsView();
-        } else if (nav.view === "detail") {
-          el.breadcrumbText.textContent = `${stu.name} › ${getEvent(nav.eventId)?.name || ""}`;
-          renderDetailView();
-        } else {
-          renderStudentsView();
-        }
-        showToast("已更新學生資料");
-      }
-    } else if (editContext.type === "record") {
+    if (editContext.type === "record") {
       const rec = state.records.find((r) => r.id === editContext.id);
       if (!rec) return;
       const rawCount = parseFloat(document.getElementById("editRecCount").value);
@@ -3008,7 +3074,7 @@
     return { mergedState: merged, incomingState: incoming, summary };
   }
 
-  function openMergePreviewModal(filename, plan) {
+  function showInlineMergePreview(filename, plan) {
     pendingImportPlan = plan;
     const { summary, incomingState } = plan;
     el.mergeFileDesc.textContent = `已讀取「${filename}」（檔案內共 ${incomingState.students.length} 位學生、${incomingState.records.length} 筆紀錄、${incomingState.benchmarks.length} 筆比賽基準）`;
@@ -3028,14 +3094,15 @@
       box("比賽基準", summary.benchmarks),
     ].join("");
 
-    el.dataModal.classList.add("hidden");
-    el.mergeModal.classList.remove("hidden");
+    el.mergePreviewCard.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // --- Data Backup / Export / Demo ---
-  el.dataMenuBtn.addEventListener("click", () => {
-    updateOfflineStatusUI();
-    el.dataModal.classList.remove("hidden");
+  // --- Data Backup / Export / Demo Page ---
+  el.dataMenuBtn.addEventListener("click", () => goTo("data"));
+  el.closeMergePreviewBtn.addEventListener("click", () => {
+    pendingImportPlan = null;
+    el.mergePreviewCard.classList.add("hidden");
   });
 
   function downloadFile(filename, content, mimeType) {
@@ -3117,7 +3184,7 @@
           throw new Error("Invalid format");
         }
         const plan = computeSmartMerge(state, parsed);
-        openMergePreviewModal(file.name || "備份檔案.json", plan);
+        showInlineMergePreview(file.name || "備份檔案.json", plan);
       } catch (err) {
         showToast("匯入失敗：檔案格式不正確");
       } finally {
@@ -3133,7 +3200,7 @@
     state = mergedState;
     saveState();
     recordLastSync("智慧合併同步");
-    el.mergeModal.classList.add("hidden");
+    el.mergePreviewCard.classList.add("hidden");
     pendingImportPlan = null;
     goTo("students");
     const totalAdded = summary.students.added + summary.records.added + summary.events.added + summary.benchmarks.added;
@@ -3150,7 +3217,7 @@
     state = incomingState;
     saveState();
     recordLastSync("完整覆蓋還原");
-    el.mergeModal.classList.add("hidden");
+    el.mergePreviewCard.classList.add("hidden");
     pendingImportPlan = null;
     goTo("students");
     showToast("已完整覆蓋並還原備份資料");
@@ -3306,7 +3373,6 @@
     });
 
     saveState();
-    el.dataModal.classList.add("hidden");
     goTo("students");
     showToast("已載入示範學生、成績與歷年比賽基準");
   }
@@ -3328,24 +3394,24 @@
     batchState.drafts.clear();
     batchState.savedInSession.clear();
     saveState();
-    el.dataModal.classList.add("hidden");
     goTo("students");
     showToast("已清空所有資料");
   });
 
-  // Close Modals
+  // Close Quick Modals
   document.querySelectorAll("[data-close]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.getAttribute("data-close");
-      document.getElementById(targetId).classList.add("hidden");
+      const target = document.getElementById(targetId);
+      if (target) target.classList.add("hidden");
     });
   });
 
-  [el.benchmarksModal, el.eventsModal, el.dataModal, el.mergeModal, el.editModal].forEach((modal) => {
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) modal.classList.add("hidden");
+  if (el.editModal) {
+    el.editModal.addEventListener("click", (e) => {
+      if (e.target === el.editModal) el.editModal.classList.add("hidden");
     });
-  });
+  }
 
   // Register Service Worker for full offline gymnasium usage
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator && typeof location !== "undefined" && (location.protocol === "https:" || location.protocol === "http:")) {

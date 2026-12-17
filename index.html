@@ -375,166 +375,169 @@
           </div>
         </div>
       </section>
+
+      <!-- VIEW 5: Add / Edit Student Page (新增 / 編輯學生) -->
+      <section id="viewStudentForm" class="view hidden" aria-label="新增或編輯學生">
+        <div class="page-card page-card-narrow">
+          <div class="page-header">
+            <h1 id="studentFormTitle">新增學生</h1>
+            <p class="muted-text" id="studentFormSubtitle">填寫學生基本資料、出生日期（自動計齡）、多標籤與頭像。</p>
+          </div>
+          <form id="studentForm" class="stack-gap">
+            <div id="studentFormFields" class="stack-gap"></div>
+            <div class="page-form-footer">
+              <button type="button" id="cancelStudentFormBtn" class="ghost-btn">取消</button>
+              <button type="submit" id="submitStudentFormBtn" class="primary-btn">新增學生</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW 6: Manage Events Page (管理跳繩項目) -->
+      <section id="viewManageEvents" class="view hidden" aria-label="管理跳繩項目">
+        <div class="page-card">
+          <div class="page-header">
+            <h1>管理跳繩項目</h1>
+            <p class="muted-text">你可以自訂新的跳繩項目（例如「1分鐘交叉跳」、「30秒雙搖」），或修改現有項目名稱。</p>
+          </div>
+          <form id="addEventForm" class="inline-form">
+            <input id="newEventName" type="text" maxlength="40" placeholder="輸入新項目名稱（例如：1分鐘單車步）" required />
+            <button type="submit" class="primary-btn">新增項目</button>
+          </form>
+          <ul id="manageEventsList" class="manage-list"></ul>
+        </div>
+      </section>
+
+      <!-- VIEW 7: Competition Benchmarks Page (歷年比賽成績庫) -->
+      <section id="viewBenchmarks" class="view hidden" aria-label="歷年比賽成績庫">
+        <div class="page-card stack-gap">
+          <div class="page-header">
+            <h1>歷年比賽成績庫</h1>
+            <p class="muted-text">輸入各項目歷年比賽的年齡組別、性別與名次下數，系統會自動根據學生生日計算年紀並進行水平對比。</p>
+          </div>
+
+          <form id="benchmarkForm" class="benchmark-form">
+            <div class="benchmark-form-grid">
+              <div class="field-box">
+                <label class="field-label" for="bmYear">年份</label>
+                <input id="bmYear" type="number" min="1990" max="2099" value="2026" required />
+              </div>
+              <div class="field-box span-2">
+                <label class="field-label" for="bmName">比賽名稱</label>
+                <input id="bmName" type="text" maxlength="50" placeholder="例如：東區錦標賽、年度香港跳繩分齡賽" required />
+              </div>
+              <div class="field-box">
+                <label class="field-label" for="bmEvent">跳繩項目</label>
+                <select id="bmEvent" class="select-control" required></select>
+              </div>
+              <div class="field-box">
+                <label class="field-label" for="bmGender">組別性別</label>
+                <select id="bmGender" class="select-control">
+                  <option value="M">男子組</option>
+                  <option value="F">女子組</option>
+                  <option value="ALL">混合／男女不限</option>
+                </select>
+              </div>
+              <div class="field-box">
+                <label class="field-label">年齡範圍（歲）</label>
+                <div class="age-range-row">
+                  <input id="bmAgeMin" type="number" min="3" max="99" value="12" required aria-label="最小年齡" />
+                  <span>至</span>
+                  <input id="bmAgeMax" type="number" min="3" max="99" value="15" required aria-label="最大年齡" />
+                  <span>歲</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ranks-section">
+              <div class="ranks-header">
+                <span class="field-label" style="margin:0;">各名次下數（支援 0.5 下）</span>
+                <div class="ranks-quick-tools">
+                  <input id="bmQuickPaste" type="text" placeholder="快速輸入如：80, 79, 69, 68" class="quick-paste-input" />
+                  <button type="button" id="bmApplyQuickPasteBtn" class="mini-btn">套用名次</button>
+                  <button type="button" id="bmAddRankBtn" class="mini-btn">+ 加一名</button>
+                </div>
+              </div>
+              <div id="bmRanksGrid" class="ranks-grid"></div>
+            </div>
+
+            <div class="benchmark-form-actions">
+              <button type="button" id="bmCancelEditBtn" class="ghost-btn hidden">取消編輯</button>
+              <button type="submit" id="bmSubmitBtn" class="primary-btn">儲存比賽成績</button>
+            </div>
+          </form>
+
+          <div class="bm-list-header">
+            <strong>已儲存的比賽基準</strong>
+            <select id="bmFilterEvent" class="select-control bm-filter-select">
+              <option value="ALL">全部項目</option>
+            </select>
+          </div>
+          <div id="benchmarksList" class="benchmarks-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 8: Data Backup & Smart Sync Page (資料備份與匯出) -->
+      <section id="viewData" class="view hidden" aria-label="資料備份與匯出">
+        <div class="page-card page-card-narrow stack-gap">
+          <div class="page-header">
+            <h1>資料備份與匯出</h1>
+            <p class="muted-text">所有紀錄儲存在這部裝置內，無網絡亦可照常使用。想在手機與電腦之間同步時，把 JSON 備份存至 iCloud Drive，再於另一部機按「智慧合併同步」即可自動合併兩邊新紀錄。</p>
+          </div>
+
+          <div id="offlineStatusBox" class="sync-status-banner">
+            <strong id="offlineStatusTitle">檢查離線快取狀態中...</strong>
+            <span id="lastSyncInfo">上次備份／同步：尚未記錄</span>
+          </div>
+
+          <!-- Inline Smart Merge Preview Card (shown after selecting JSON file) -->
+          <div id="mergePreviewCard" class="merge-inline-card hidden">
+            <div class="merge-inline-header">
+              <strong>智慧合併同步預覽</strong>
+              <button type="button" id="closeMergePreviewBtn" class="mini-btn">取消</button>
+            </div>
+            <p id="mergeFileDesc" class="muted-text"></p>
+            <div id="mergePreviewBox" class="merge-preview-grid"></div>
+            <div class="merge-note">
+              💡 <strong>智慧合併</strong>會自動保留這部裝置原本所有資料，只補上檔案中新增的學生、訓練紀錄與比賽基準；若有相同項目被修改過，會自動保留較新的版本。
+            </div>
+            <div class="merge-actions-stack">
+              <button type="button" id="confirmSmartMergeBtn" class="primary-btn">✓ 智慧合併同步（推薦）</button>
+              <button type="button" id="confirmOverwriteImportBtn" class="danger-ghost-btn">完全覆蓋現有資料</button>
+            </div>
+          </div>
+
+          <div class="action-cards">
+            <button id="exportJsonBtn" type="button" class="action-tile">
+              <strong>匯出完整備份 (.json)</strong>
+              <span>可存進 iCloud Drive，包含所有學生、標籤、項目、成績及比賽基準</span>
+            </button>
+            <label class="action-tile file-tile sync-highlight-tile">
+              <strong>智慧合併同步 / 匯入備份 (.json)</strong>
+              <span>選取另一部裝置的 JSON 備份檔，自動合併新增紀錄與較新修改，不覆蓋現有資料</span>
+              <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+            </label>
+            <button id="exportAllCsvBtn" type="button" class="action-tile">
+              <strong>匯出全部成績表 (.csv)</strong>
+              <span>可使用 Excel / Numbers / Google Sheets 開啟整理</span>
+            </button>
+            <button id="demoOrResetBtn" type="button" class="action-tile">
+              <strong>載入示範資料</strong>
+              <span>加入示範學生（含性別、生日、多標籤）、歷史成績與 2025/2026 比賽成績</span>
+            </button>
+            <button id="clearAllDataBtn" type="button" class="action-tile danger-tile">
+              <strong>清空所有資料</strong>
+              <span>刪除全部學生、紀錄與比賽基準，恢復初始狀態</span>
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
-  <!-- Modal: Competition Benchmarks Manager -->
-  <div id="benchmarksModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="benchmarksModalTitle">
-    <div class="modal-card modal-lg">
-      <div class="modal-header">
-        <h3 id="benchmarksModalTitle">歷年比賽成績庫</h3>
-        <button type="button" class="close-modal-btn" data-close="benchmarksModal" aria-label="關閉">✕</button>
-      </div>
-      <div class="modal-body stack-gap">
-        <p class="muted-text">輸入各項目歷年比賽的年齡組別、性別與名次下數，系統會自動根據學生生日計算年紀並進行水平對比。</p>
-
-        <form id="benchmarkForm" class="benchmark-form">
-          <div class="benchmark-form-grid">
-            <div class="field-box">
-              <label class="field-label" for="bmYear">年份</label>
-              <input id="bmYear" type="number" min="1990" max="2099" value="2026" required />
-            </div>
-            <div class="field-box span-2">
-              <label class="field-label" for="bmName">比賽名稱</label>
-              <input id="bmName" type="text" maxlength="50" placeholder="例如：東區錦標賽、年度香港跳繩分齡賽" required />
-            </div>
-            <div class="field-box">
-              <label class="field-label" for="bmEvent">跳繩項目</label>
-              <select id="bmEvent" class="select-control" required></select>
-            </div>
-            <div class="field-box">
-              <label class="field-label" for="bmGender">組別性別</label>
-              <select id="bmGender" class="select-control">
-                <option value="M">男子組</option>
-                <option value="F">女子組</option>
-                <option value="ALL">混合／男女不限</option>
-              </select>
-            </div>
-            <div class="field-box">
-              <label class="field-label">年齡範圍（歲）</label>
-              <div class="age-range-row">
-                <input id="bmAgeMin" type="number" min="3" max="99" value="12" required aria-label="最小年齡" />
-                <span>至</span>
-                <input id="bmAgeMax" type="number" min="3" max="99" value="15" required aria-label="最大年齡" />
-                <span>歲</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="ranks-section">
-            <div class="ranks-header">
-              <span class="field-label" style="margin:0;">各名次下數（支援 0.5 下）</span>
-              <div class="ranks-quick-tools">
-                <input id="bmQuickPaste" type="text" placeholder="快速輸入如：80, 79, 69, 68" class="quick-paste-input" />
-                <button type="button" id="bmApplyQuickPasteBtn" class="mini-btn">套用名次</button>
-                <button type="button" id="bmAddRankBtn" class="mini-btn">+ 加一名</button>
-              </div>
-            </div>
-            <div id="bmRanksGrid" class="ranks-grid"></div>
-          </div>
-
-          <div class="benchmark-form-actions">
-            <button type="button" id="bmCancelEditBtn" class="ghost-btn hidden">取消編輯</button>
-            <button type="submit" id="bmSubmitBtn" class="primary-btn">儲存比賽成績</button>
-          </div>
-        </form>
-
-        <div class="bm-list-header">
-          <strong>已儲存的比賽基準</strong>
-          <select id="bmFilterEvent" class="select-control bm-filter-select">
-            <option value="ALL">全部項目</option>
-          </select>
-        </div>
-        <div id="benchmarksList" class="benchmarks-list"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Manage Events -->
-  <div id="eventsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eventsModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="eventsModalTitle">管理跳繩項目</h3>
-        <button type="button" class="close-modal-btn" data-close="eventsModal" aria-label="關閉">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="muted-text">你可以自訂新的跳繩項目（例如「1分鐘交叉跳」、「30秒雙搖」），或修改現有項目名稱。</p>
-        <form id="addEventForm" class="inline-form">
-          <input id="newEventName" type="text" maxlength="40" placeholder="輸入新項目名稱（例如：1分鐘單車步）" required />
-          <button type="submit" class="primary-btn">新增項目</button>
-        </form>
-        <ul id="manageEventsList" class="manage-list"></ul>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Data Backup / Import / Export -->
-  <div id="dataModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="dataModalTitle">資料備份與匯出</h3>
-        <button type="button" class="close-modal-btn" data-close="dataModal" aria-label="關閉">✕</button>
-      </div>
-      <div class="modal-body stack-gap">
-        <div id="offlineStatusBox" class="sync-status-banner">
-          <strong id="offlineStatusTitle">檢查離線快取狀態中...</strong>
-          <span id="lastSyncInfo">上次備份／同步：尚未記錄</span>
-        </div>
-        <p class="muted-text">所有紀錄儲存在這部裝置內，無網絡亦可照常使用。想在手機與電腦之間同步時，把 JSON 備份存至 iCloud Drive，再於另一部機按「智慧合併同步」即可自動合併兩邊新紀錄。</p>
-        <div class="action-cards">
-          <button id="exportJsonBtn" type="button" class="action-tile">
-            <strong>匯出完整備份 (.json)</strong>
-            <span>可存進 iCloud Drive，包含所有學生、標籤、項目、成績及比賽基準</span>
-          </button>
-          <label class="action-tile file-tile sync-highlight-tile">
-            <strong>智慧合併同步 / 匯入備份 (.json)</strong>
-            <span>選取另一部裝置的 JSON 備份檔，自動合併新增紀錄與較新修改，不覆蓋現有資料</span>
-            <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
-          </label>
-          <button id="exportAllCsvBtn" type="button" class="action-tile">
-            <strong>匯出全部成績表 (.csv)</strong>
-            <span>可使用 Excel / Numbers / Google Sheets 開啟整理</span>
-          </button>
-          <button id="demoOrResetBtn" type="button" class="action-tile">
-            <strong>載入示範資料</strong>
-            <span>加入示範學生（含性別、生日、多標籤）、歷史成績與 2025/2026 比賽成績</span>
-          </button>
-          <button id="clearAllDataBtn" type="button" class="action-tile danger-tile">
-            <strong>清空所有資料</strong>
-            <span>刪除全部學生、紀錄與比賽基準，恢復初始狀態</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Smart Merge Sync Preview -->
-  <div id="mergeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mergeModalTitle">
-    <div class="modal-card modal-md">
-      <div class="modal-header">
-        <h3 id="mergeModalTitle">智慧合併同步預覽</h3>
-        <button type="button" class="close-modal-btn" data-close="mergeModal" aria-label="關閉">✕</button>
-      </div>
-      <div class="modal-body stack-gap">
-        <p id="mergeFileDesc" class="muted-text"></p>
-        <div id="mergePreviewBox" class="merge-preview-grid"></div>
-        <div class="merge-note">
-          💡 <strong>智慧合併</strong>會自動保留這部裝置原本所有資料，只補上檔案中新增的學生、訓練紀錄與比賽基準；若有相同項目被修改過，會自動保留較新的版本。
-        </div>
-        <div class="merge-actions-stack">
-          <button type="button" id="confirmSmartMergeBtn" class="primary-btn">✓ 智慧合併同步（推薦）</button>
-          <div class="merge-secondary-row">
-            <button type="button" id="confirmOverwriteImportBtn" class="danger-ghost-btn">完全覆蓋現有資料</button>
-            <button type="button" class="ghost-btn" data-close="mergeModal">取消</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Add / Edit Student, Record, or Event -->
+  <!-- Modal: Quick Edit (Record / Event Rename) -->
   <div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
-    <div class="modal-card modal-md">
+    <div class="modal-card modal-sm">
       <div class="modal-header">
         <h3 id="editModalTitle">編輯資料</h3>
         <button type="button" class="close-modal-btn" data-close="editModal" aria-label="關閉">✕</button>
