@@ -1,0 +1,30 @@
+{
+  "name": "跳繩訓練紀錄",
+  "short_name": "跳繩紀錄",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f6f5",
+  "theme_color": "#0f766e",
+  "description": "離線可用｜記錄跳繩學生不同項目的每次下數、進度折線圖與比賽水準對比",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

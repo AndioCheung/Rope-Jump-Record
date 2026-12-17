@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>跳繩訓練紀錄｜學生進度追蹤系統</title>
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="跳繩紀錄" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <button id="backBtn" class="icon-btn hidden" type="button" aria-label="返回上一頁">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+            <span>返回</span>
+          </button>
+          <div class="brand" id="homeLogoBtn" role="button" tabindex="0">
+            <span class="brand-badge" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 17c2.5 3 6.5 3 9 0 3-3.5 3-10.5 0-14-2.5-3-6.5-3-9 0"/>
+                <path d="M20 7c-2.5-3-6.5-3-9 0-3 3.5-3 10.5 0 14 2.5 3 6.5 3 9 0"/>
+                <circle cx="12" cy="12" r="2"/>
+              </svg>
+            </span>
+            <div>
+              <div class="brand-title">跳繩訓練紀錄</div>
+              <div class="brand-sub" id="breadcrumbText">所有學生</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="openBatchBtn" class="secondary-btn" type="button" title="同場快速批量記錄多位學生成績">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span class="hide-sm">批量記分</span>
+          </button>
+          <button id="benchmarksBtn" class="ghost-btn" type="button" title="管理歷年比賽成績">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+              <path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+            </svg>
+            <span class="hide-sm">比賽成績庫</span>
+          </button>
+          <button id="manageEventsBtn" class="ghost-btn" type="button" title="管理跳繩項目">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+            </svg>
+            <span class="hide-sm">管理項目</span>
+          </button>
+          <button id="dataMenuBtn" class="ghost-btn" type="button" title="備份與匯出">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span class="hide-sm">備份 / 匯出</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+      <!-- VIEW 1: Students List (Clean & Simple) -->
+      <section id="viewStudents" class="view active" aria-label="學生列表">
+        <div class="home-header">
+          <div>
+            <h1>學生名單</h1>
+            <p class="muted-text">點擊學生查看項目與進度折線圖，或使用「批量記分」一次記錄全班成績。</p>
+          </div>
+          <div class="home-header-actions">
+            <button id="homeBatchBtn" type="button" class="secondary-btn">⚡ 課堂批量記分</button>
+            <button id="openAddStudentBtn" type="button" class="primary-btn">+ 新增學生</button>
+          </div>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="studentSearchInput" type="search" placeholder="搜尋學生名字或標籤..." />
+          </div>
+          <div class="summary-pill" id="studentCountPill">共 0 位學生</div>
+        </div>
+
+        <!-- Multi-Tag Filter Bar -->
+        <div id="tagFilterBar" class="tag-filter-bar hidden" aria-label="依標籤篩選學生"></div>
+
+        <div id="studentsGrid" class="students-grid"></div>
+        <div id="studentsEmpty" class="empty-state hidden">
+          <div class="empty-icon">🏃</div>
+          <h3>尚未新增任何學生</h3>
+          <p>按右上角「+ 新增學生」建立第一位學生，或載入示範資料體驗折線圖、多標籤篩選與比賽水準對比。</p>
+          <div class="empty-actions">
+            <button id="emptyAddStudentBtn" type="button" class="primary-btn">+ 新增學生</button>
+            <button id="loadDemoBtn" type="button" class="secondary-btn">載入示範資料</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Student Events Selection -->
+      <section id="viewEvents" class="view hidden" aria-label="選擇跳繩項目">
+        <div class="student-banner">
+          <div class="student-banner-left">
+            <button id="activeStudentAvatarBtn" class="avatar-btn" type="button" title="點擊更改學生頭像">
+              <div id="activeStudentAvatar" class="avatar-lg"></div>
+              <span class="avatar-edit-badge" aria-hidden="true">✎</span>
+            </button>
+            <div>
+              <div class="student-title-row">
+                <h1 id="activeStudentName">學生姓名</h1>
+                <span id="activeStudentBio" class="bio-pill hidden"></span>
+                <div id="activeStudentTags" class="tags-wrap"></div>
+              </div>
+              <p id="activeStudentMeta" class="muted-text">請選擇下方跳繩項目開始記錄或查看趨勢</p>
+            </div>
+          </div>
+          <div class="student-banner-actions">
+            <button id="editStudentBtn" type="button" class="ghost-btn">編輯資料 / 頭像</button>
+            <button id="deleteStudentBtn" type="button" class="danger-ghost-btn">刪除學生</button>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <div>
+            <h2>選擇跳繩項目</h2>
+            <p class="muted-text">點擊任何項目，即可直接輸入今次下數、查看折線圖及比賽水準對比</p>
+          </div>
+          <button id="quickAddEventBtn" type="button" class="secondary-btn">+ 新增自訂項目</button>
+        </div>
+
+        <div id="eventsGrid" class="events-grid"></div>
+      </section>
+
+      <!-- VIEW 3: Record Score + History + Line Chart + Competition Comparison -->
+      <section id="viewEventDetail" class="view hidden" aria-label="項目紀錄與折線圖">
+        <div class="detail-top-bar">
+          <div>
+            <div class="detail-kicker" id="detailStudentLabel">學生</div>
+            <h1 id="detailEventName">項目名稱</h1>
+          </div>
+          <div class="detail-switchers">
+            <label for="quickSwitchStudent" class="sr-only">切換學生</label>
+            <select id="quickSwitchStudent" class="select-control" title="快速切換學生"></select>
+            <label for="quickSwitchEvent" class="sr-only">切換項目</label>
+            <select id="quickSwitchEvent" class="select-control" title="快速切換項目"></select>
+          </div>
+        </div>
+
+        <!-- Direct Score Entry Card -->
+        <div class="entry-card">
+          <div class="entry-card-header">
+            <h2>記錄今次下數</h2>
+            <div class="live-clock" id="liveClockBadge">目前時間：--</div>
+          </div>
+          <form id="recordForm" class="record-form">
+            <div class="score-input-wrap">
+              <div class="score-label-row">
+                <label for="scoreInput" class="field-label">跳繩下數（支援 0.5 下）</label>
+                <button
+                  type="button"
+                  id="falseStartBtn"
+                  class="false-start-btn"
+                  aria-pressed="false"
+                  title="按下偷步按鈕會從輸入下數扣減 10 下"
+                >
+                  <span class="fs-dot" aria-hidden="true"></span>
+                  <span>偷步（扣 10 下）</span>
+                </button>
+              </div>
+              <div class="score-stepper">
+                <button type="button" class="step-btn" data-delta="-5">-5</button>
+                <button type="button" class="step-btn" data-delta="-1">-1</button>
+                <button type="button" class="step-btn step-half" data-delta="-0.5">-0.5</button>
+                <input
+                  id="scoreInput"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  max="9999"
+                  step="0.5"
+                  placeholder="輸入下數"
+                  required
+                />
+                <button type="button" class="step-btn step-half" data-delta="0.5">+0.5</button>
+                <button type="button" class="step-btn" data-delta="1">+1</button>
+                <button type="button" class="step-btn" data-delta="5">+5</button>
+              </div>
+              <div id="falseStartPreview" class="false-start-preview hidden" role="status"></div>
+            </div>
+
+            <div class="meta-inputs">
+              <div class="field-box">
+                <label for="recordDateTime" class="field-label">日期與時間（預設當下）</label>
+                <div class="datetime-row">
+                  <input id="recordDateTime" type="datetime-local" required />
+                  <button type="button" id="resetNowBtn" class="mini-btn" title="重設為現在時間">現在</button>
+                </div>
+              </div>
+              <div class="field-box">
+                <label for="recordNote" class="field-label">備註（選填）</label>
+                <input id="recordNote" type="text" maxlength="60" placeholder="例如：絆繩1次、表現穩定" />
+              </div>
+            </div>
+
+            <div class="submit-row">
+              <button type="submit" class="primary-btn submit-score-btn">
+                <span>儲存今次紀錄</span>
+              </button>
+              <div id="lastSaveFeedback" class="save-feedback hidden" role="status"></div>
+            </div>
+          </form>
+        </div>
+
+        <!-- KPI Stats -->
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card">
+            <span class="stat-label">最新成績</span>
+            <strong class="stat-value" id="statLatest">--</strong>
+            <span class="stat-sub" id="statLatestDate">尚無紀錄</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">上次對比</span>
+            <strong class="stat-value" id="statDelta">--</strong>
+            <span class="stat-sub" id="statDeltaLabel">需至少 2 筆紀錄</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">個人最佳 (PB)</span>
+            <strong class="stat-value accent-gold" id="statBest">--</strong>
+            <span class="stat-sub" id="statBestDate">--</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">平均下數</span>
+            <strong class="stat-value" id="statAvg">--</strong>
+            <span class="stat-sub" id="statCount">共 0 次練習</span>
+          </div>
+        </div>
+
+        <!-- Line Chart Card -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h2>進度趨勢折線圖</h2>
+              <p class="muted-text" id="chartSubtitle">清晰顯示不同日期的下數變化（進步／退步一目了然）</p>
+            </div>
+            <div class="chart-filters" role="group" aria-label="篩選顯示範圍">
+              <button type="button" class="filter-chip active" data-range="all">全部</button>
+              <button type="button" class="filter-chip" data-range="10">近 10 次</button>
+              <button type="button" class="filter-chip" data-range="30d">近 30 天</button>
+            </div>
+          </div>
+
+          <div class="chart-legend">
+            <span><i class="dot dot-line"></i> 下數走勢</span>
+            <span><i class="dot dot-up"></i> 進步</span>
+            <span><i class="dot dot-down"></i> 退步</span>
+            <span><i class="dot dot-pb"></i> 最佳紀錄 (PB)</span>
+            <label class="chart-ref-toggle" id="chartRefToggleWrap">
+              <input type="checkbox" id="showBenchmarkLines" checked />
+              <span>顯示同齡比賽門檻線</span>
+            </label>
+          </div>
+
+          <div id="chartContainer" class="chart-container">
+            <div id="chartTooltip" class="chart-tooltip hidden"></div>
+            <svg id="trendChartSvg" class="trend-svg" role="img" aria-label="跳繩下數折線圖"></svg>
+            <div id="chartEmpty" class="chart-empty hidden">
+              輸入第 1 筆下數後，這裡就會開始繪製你的成績走勢與進步折線圖。
+            </div>
+          </div>
+        </div>
+
+        <!-- Competition Comparison Card -->
+        <div class="benchmark-compare-card" id="benchmarkCompareCard">
+          <div class="compare-header">
+            <div>
+              <h2>比賽水準對比（同齡・同組別）</h2>
+              <p class="muted-text" id="compareSubtitle">根據學生年紀與性別自動配對歷年比賽成績，評估能否追上比賽水準</p>
+            </div>
+            <div class="compare-actions">
+              <label class="toggle-chip">
+                <input type="checkbox" id="showAllBenchmarksToggle" />
+                <span>顯示全部組別</span>
+              </label>
+              <button id="addBenchmarkFromDetailBtn" type="button" class="secondary-btn">+ 新增此項目比賽成績</button>
+            </div>
+          </div>
+          <div id="compareSummaryBanner" class="compare-summary hidden"></div>
+          <div id="compareList" class="compare-list"></div>
+        </div>
+
+        <!-- History Table Card -->
+        <div class="history-card">
+          <div class="history-header">
+            <div>
+              <h2>歷次日期與下數紀錄</h2>
+              <p class="muted-text">按時間由新到舊排列，顯示每次日期、時間、下數與變化</p>
+            </div>
+            <button id="exportStudentCsvBtn" type="button" class="ghost-btn">匯出此項目 CSV</button>
+          </div>
+          <div id="historyTableWrap" class="history-table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>時間</th>
+                  <th>下數</th>
+                  <th>較上次變化</th>
+                  <th>備註</th>
+                  <th class="col-actions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+          <div id="historyEmpty" class="empty-inline hidden">目前未有任何紀錄，請於上方輸入今次下數！</div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: Quick Batch Recording Mode (課堂批量記分) -->
+      <section id="viewBatch" class="view hidden" aria-label="課堂批量記分">
+        <div class="batch-header-card">
+          <div class="batch-title-row">
+            <div>
+              <h1>⚡ 課堂批量記分模式</h1>
+              <p class="muted-text">先選定今輪項目與班別標籤，學生逐一匯報成績時直接輸入下數，無須反覆切換頁面（按 Enter 自動跳下一位）。</p>
+            </div>
+            <div class="batch-saved-counter" id="batchSessionCounter">本輪已記 0 人</div>
+          </div>
+
+          <div class="batch-controls">
+            <div class="field-box">
+              <label class="field-label" for="batchEventSelect">今輪跳繩項目</label>
+              <select id="batchEventSelect" class="select-control"></select>
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="batchDateTime">記錄日期與時間</label>
+              <div class="datetime-row">
+                <input id="batchDateTime" type="datetime-local" />
+                <button type="button" id="batchResetNowBtn" class="mini-btn">現在</button>
+              </div>
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="batchSearchInput">快速篩選名字</label>
+              <input id="batchSearchInput" type="search" placeholder="輸入名字快速定位..." />
+            </div>
+          </div>
+
+          <div id="batchTagFilterBar" class="tag-filter-bar hidden" aria-label="依班別標籤篩選"></div>
+        </div>
+
+        <div id="batchStudentsList" class="batch-list"></div>
+        <div id="batchEmpty" class="empty-state hidden">
+          <div class="empty-icon">📋</div>
+          <h3>沒有符合條件的學生</h3>
+          <p>請調整上方標籤或搜尋條件，或先新增學生。</p>
+        </div>
+
+        <div class="batch-footer-bar" id="batchFooterBar">
+          <span id="batchPendingHint" class="muted-text">填寫學生下數後可逐位按「記下」，或按右側一次儲存全部</span>
+          <div class="batch-footer-actions">
+            <button type="button" id="batchClearInputsBtn" class="ghost-btn">清空未儲存欄位</button>
+            <button type="button" id="batchSaveAllBtn" class="primary-btn">一鍵儲存全部已填寫 (0)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Competition Benchmarks Manager -->
+  <div id="benchmarksModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="benchmarksModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="benchmarksModalTitle">歷年比賽成績庫</h3>
+        <button type="button" class="close-modal-btn" data-close="benchmarksModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body stack-gap">
+        <p class="muted-text">輸入各項目歷年比賽的年齡組別、性別與名次下數，系統會自動根據學生生日計算年紀並進行水平對比。</p>
+
+        <form id="benchmarkForm" class="benchmark-form">
+          <div class="benchmark-form-grid">
+            <div class="field-box">
+              <label class="field-label" for="bmYear">年份</label>
+              <input id="bmYear" type="number" min="1990" max="2099" value="2026" required />
+            </div>
+            <div class="field-box span-2">
+              <label class="field-label" for="bmName">比賽名稱</label>
+              <input id="bmName" type="text" maxlength="50" placeholder="例如：東區錦標賽、年度香港跳繩分齡賽" required />
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="bmEvent">跳繩項目</label>
+              <select id="bmEvent" class="select-control" required></select>
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="bmGender">組別性別</label>
+              <select id="bmGender" class="select-control">
+                <option value="M">男子組</option>
+                <option value="F">女子組</option>
+                <option value="ALL">混合／男女不限</option>
+              </select>
+            </div>
+            <div class="field-box">
+              <label class="field-label">年齡範圍（歲）</label>
+              <div class="age-range-row">
+                <input id="bmAgeMin" type="number" min="3" max="99" value="12" required aria-label="最小年齡" />
+                <span>至</span>
+                <input id="bmAgeMax" type="number" min="3" max="99" value="15" required aria-label="最大年齡" />
+                <span>歲</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ranks-section">
+            <div class="ranks-header">
+              <span class="field-label" style="margin:0;">各名次下數（支援 0.5 下）</span>
+              <div class="ranks-quick-tools">
+                <input id="bmQuickPaste" type="text" placeholder="快速輸入如：80, 79, 69, 68" class="quick-paste-input" />
+                <button type="button" id="bmApplyQuickPasteBtn" class="mini-btn">套用名次</button>
+                <button type="button" id="bmAddRankBtn" class="mini-btn">+ 加一名</button>
+              </div>
+            </div>
+            <div id="bmRanksGrid" class="ranks-grid"></div>
+          </div>
+
+          <div class="benchmark-form-actions">
+            <button type="button" id="bmCancelEditBtn" class="ghost-btn hidden">取消編輯</button>
+            <button type="submit" id="bmSubmitBtn" class="primary-btn">儲存比賽成績</button>
+          </div>
+        </form>
+
+        <div class="bm-list-header">
+          <strong>已儲存的比賽基準</strong>
+          <select id="bmFilterEvent" class="select-control bm-filter-select">
+            <option value="ALL">全部項目</option>
+          </select>
+        </div>
+        <div id="benchmarksList" class="benchmarks-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Manage Events -->
+  <div id="eventsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eventsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="eventsModalTitle">管理跳繩項目</h3>
+        <button type="button" class="close-modal-btn" data-close="eventsModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text">你可以自訂新的跳繩項目（例如「1分鐘交叉跳」、「30秒雙搖」），或修改現有項目名稱。</p>
+        <form id="addEventForm" class="inline-form">
+          <input id="newEventName" type="text" maxlength="40" placeholder="輸入新項目名稱（例如：1分鐘單車步）" required />
+          <button type="submit" class="primary-btn">新增項目</button>
+        </form>
+        <ul id="manageEventsList" class="manage-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Data Backup / Import / Export -->
+  <div id="dataModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="dataModalTitle">資料備份與匯出</h3>
+        <button type="button" class="close-modal-btn" data-close="dataModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body stack-gap">
+        <div id="offlineStatusBox" class="sync-status-banner">
+          <strong id="offlineStatusTitle">檢查離線快取狀態中...</strong>
+          <span id="lastSyncInfo">上次備份／同步：尚未記錄</span>
+        </div>
+        <p class="muted-text">所有紀錄儲存在這部裝置內，無網絡亦可照常使用。想在手機與電腦之間同步時，把 JSON 備份存至 iCloud Drive，再於另一部機按「智慧合併同步」即可自動合併兩邊新紀錄。</p>
+        <div class="action-cards">
+          <button id="exportJsonBtn" type="button" class="action-tile">
+            <strong>匯出完整備份 (.json)</strong>
+            <span>可存進 iCloud Drive，包含所有學生、標籤、項目、成績及比賽基準</span>
+          </button>
+          <label class="action-tile file-tile sync-highlight-tile">
+            <strong>智慧合併同步 / 匯入備份 (.json)</strong>
+            <span>選取另一部裝置的 JSON 備份檔，自動合併新增紀錄與較新修改，不覆蓋現有資料</span>
+            <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+          </label>
+          <button id="exportAllCsvBtn" type="button" class="action-tile">
+            <strong>匯出全部成績表 (.csv)</strong>
+            <span>可使用 Excel / Numbers / Google Sheets 開啟整理</span>
+          </button>
+          <button id="demoOrResetBtn" type="button" class="action-tile">
+            <strong>載入示範資料</strong>
+            <span>加入示範學生（含性別、生日、多標籤）、歷史成績與 2025/2026 比賽成績</span>
+          </button>
+          <button id="clearAllDataBtn" type="button" class="action-tile danger-tile">
+            <strong>清空所有資料</strong>
+            <span>刪除全部學生、紀錄與比賽基準，恢復初始狀態</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Smart Merge Sync Preview -->
+  <div id="mergeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mergeModalTitle">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h3 id="mergeModalTitle">智慧合併同步預覽</h3>
+        <button type="button" class="close-modal-btn" data-close="mergeModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body stack-gap">
+        <p id="mergeFileDesc" class="muted-text"></p>
+        <div id="mergePreviewBox" class="merge-preview-grid"></div>
+        <div class="merge-note">
+          💡 <strong>智慧合併</strong>會自動保留這部裝置原本所有資料，只補上檔案中新增的學生、訓練紀錄與比賽基準；若有相同項目被修改過，會自動保留較新的版本。
+        </div>
+        <div class="merge-actions-stack">
+          <button type="button" id="confirmSmartMergeBtn" class="primary-btn">✓ 智慧合併同步（推薦）</button>
+          <div class="merge-secondary-row">
+            <button type="button" id="confirmOverwriteImportBtn" class="danger-ghost-btn">完全覆蓋現有資料</button>
+            <button type="button" class="ghost-btn" data-close="mergeModal">取消</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Student, Record, or Event -->
+  <div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h3 id="editModalTitle">編輯資料</h3>
+        <button type="button" class="close-modal-btn" data-close="editModal" aria-label="關閉">✕</button>
+      </div>
+      <form id="editModalForm" class="modal-body stack-gap">
+        <div id="editModalFields" class="stack-gap"></div>
+        <div class="modal-footer">
+          <button type="button" class="ghost-btn" data-close="editModal">取消</button>
+          <button type="submit" class="primary-btn" id="editModalSubmitBtn">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
