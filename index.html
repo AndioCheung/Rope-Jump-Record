@@ -50,20 +50,12 @@
             </svg>
             <span class="hide-sm">比賽成績庫</span>
           </button>
-          <button id="manageEventsBtn" class="ghost-btn topbar-icon-btn" type="button" title="管理跳繩項目" aria-label="管理項目">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
-              <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+          <button id="settingsBtn" class="ghost-btn topbar-icon-btn" type="button" title="設定" aria-label="設定">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
-            <span class="hide-sm">管理項目</span>
-          </button>
-          <button id="dataMenuBtn" class="ghost-btn topbar-icon-btn" type="button" title="備份與匯出" aria-label="備份與匯出">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span class="hide-sm">備份 / 匯出</span>
+            <span class="hide-sm">設定</span>
           </button>
         </div>
       </div>
@@ -453,8 +445,8 @@
               <div class="ranks-header">
                 <span class="field-label" style="margin:0;">各名次下數（支援 0.5 下）</span>
                 <div class="ranks-quick-tools">
-                  <input id="bmQuickPaste" type="text" placeholder="快速輸入如：80, 79, 69, 68" class="quick-paste-input" />
-                  <button type="button" id="bmApplyQuickPasteBtn" class="mini-btn">套用名次</button>
+                  <input id="bmQuickPaste" type="text" placeholder="接續輸入如：80, 79, 69" class="quick-paste-input" />
+                  <button type="button" id="bmApplyQuickPasteBtn" class="mini-btn">接續加入</button>
                   <button type="button" id="bmAddRankBtn" class="mini-btn">+ 加一名</button>
                 </div>
               </div>
@@ -488,7 +480,7 @@
           <div id="offlineStatusBox" class="sync-status-banner">
             <strong id="offlineStatusTitle">檢查離線快取狀態中...</strong>
             <span id="lastSyncInfo">上次備份／同步：尚未記錄</span>
-            <span style="font-size:0.76rem;opacity:0.85;">App 版本：v2.7（全頁介面＋離線快取）</span>
+            <span style="font-size:0.76rem;opacity:0.85;">App 版本：v2.8（設定中心＋標籤管理）</span>
           </div>
 
           <!-- Inline Smart Merge Preview Card (shown after selecting JSON file) -->
@@ -535,6 +527,75 @@
               <span>刪除全部學生、紀錄與比賽基準，恢復初始狀態</span>
             </button>
           </div>
+        </div>
+      </section>
+
+      <!-- VIEW 9: Settings Hub Page (設定) -->
+      <section id="viewSettings" class="view hidden" aria-label="設定">
+        <div class="page-card page-card-narrow stack-gap">
+          <div class="page-header">
+            <h1>設定</h1>
+            <p class="muted-text">統一管理跳繩項目、班別／組別標籤及資料備份與同步。</p>
+          </div>
+
+          <div class="settings-menu-list">
+            <button id="settingsManageEventsBtn" type="button" class="settings-row">
+              <div class="settings-row-icon icon-teal">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                  <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+              </div>
+              <div class="settings-row-body">
+                <strong>管理跳繩項目</strong>
+                <span id="settingsEventsSummary">新增、改名或刪除跳繩項目</span>
+              </div>
+              <span class="settings-row-arrow">›</span>
+            </button>
+
+            <button id="settingsManageTagsBtn" type="button" class="settings-row">
+              <div class="settings-row-icon icon-blue">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                  <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+              </div>
+              <div class="settings-row-body">
+                <strong>管理班別／組別標籤</strong>
+                <span id="settingsTagsSummary">修改拼寫錯誤的標籤名稱，或批次刪除標籤</span>
+              </div>
+              <span class="settings-row-arrow">›</span>
+            </button>
+
+            <button id="settingsDataBtn" type="button" class="settings-row">
+              <div class="settings-row-icon icon-amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </div>
+              <div class="settings-row-body">
+                <strong>資料備份與匯出</strong>
+                <span id="settingsDataSummary">iCloud 智慧合併同步、JSON／CSV 匯出、版本更新</span>
+              </div>
+              <span class="settings-row-arrow">›</span>
+            </button>
+          </div>
+
+          <div class="settings-version-foot">App 版本：v2.8</div>
+        </div>
+      </section>
+
+      <!-- VIEW 10: Manage Class/Group Tags Page (管理班別／組別標籤) -->
+      <section id="viewManageTags" class="view hidden" aria-label="管理班別與組別標籤">
+        <div class="page-card page-card-narrow stack-gap">
+          <div class="page-header">
+            <h1>管理班別／組別標籤</h1>
+            <p class="muted-text">修改名稱會自動套用到所有擁有該標籤的學生；如改名成另一個已存在標籤，系統會自動合併去重。刪除標籤不會刪除學生本身。</p>
+          </div>
+          <ul id="manageTagsList" class="manage-list"></ul>
+          <div id="manageTagsEmpty" class="empty-inline hidden">目前尚未建立任何班別／組別標籤。</div>
         </div>
       </section>
     </main>

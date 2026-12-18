@@ -730,6 +730,8 @@ input:focus,
 .live-clock {
   font-size: 0.83rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--primary);
   background: var(--primary-soft);
   padding: 4px 10px;
@@ -2316,6 +2318,92 @@ input:focus,
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+/* Settings Hub Page */
+.settings-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-row {
+  width: 100%;
+  text-align: left;
+  padding: 14px 15px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+
+.settings-row:hover {
+  border-color: var(--primary);
+  background: #f0fdfa;
+}
+
+.settings-row:active {
+  transform: scale(0.99);
+}
+
+.settings-row-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.settings-row-icon.icon-teal {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.settings-row-icon.icon-blue {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.settings-row-icon.icon-amber {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.settings-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-row-body strong {
+  font-size: 0.98rem;
+  color: var(--text);
+}
+
+.settings-row-body span {
+  font-size: 0.81rem;
+  color: var(--text-muted);
+}
+
+.settings-row-arrow {
+  font-size: 1.35rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.settings-version-foot {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  padding-top: 6px;
 }
 
 /* Interactive Photo Cropper Modal */

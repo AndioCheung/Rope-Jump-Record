@@ -38,12 +38,12 @@
   // App state
   let state = loadState();
   let nav = {
-    view: "students", // 'students' | 'events' | 'detail' | 'batch' | 'studentForm' | 'manageEvents' | 'benchmarks' | 'data'
+    view: "students", // 'students' | 'events' | 'detail' | 'batch' | 'studentForm' | 'settings' | 'manageEvents' | 'manageTags' | 'benchmarks' | 'data'
     studentId: null,
     eventId: null,
     range: "all", // 'all' | '10' | '30d'
     selectedTags: [],
-    returnTo: null,
+    historyStack: [],
   };
   let studentFormContext = null;
 
@@ -71,17 +71,28 @@
     homeLogoBtn: document.getElementById("homeLogoBtn"),
     breadcrumbText: document.getElementById("breadcrumbText"),
     benchmarksBtn: document.getElementById("benchmarksBtn"),
-    manageEventsBtn: document.getElementById("manageEventsBtn"),
-    dataMenuBtn: document.getElementById("dataMenuBtn"),
+    settingsBtn: document.getElementById("settingsBtn"),
 
     viewStudents: document.getElementById("viewStudents"),
     viewEvents: document.getElementById("viewEvents"),
     viewEventDetail: document.getElementById("viewEventDetail"),
     viewBatch: document.getElementById("viewBatch"),
     viewStudentForm: document.getElementById("viewStudentForm"),
+    viewSettings: document.getElementById("viewSettings"),
     viewManageEvents: document.getElementById("viewManageEvents"),
+    viewManageTags: document.getElementById("viewManageTags"),
     viewBenchmarks: document.getElementById("viewBenchmarks"),
     viewData: document.getElementById("viewData"),
+
+    settingsManageEventsBtn: document.getElementById("settingsManageEventsBtn"),
+    settingsManageTagsBtn: document.getElementById("settingsManageTagsBtn"),
+    settingsDataBtn: document.getElementById("settingsDataBtn"),
+    settingsEventsSummary: document.getElementById("settingsEventsSummary"),
+    settingsTagsSummary: document.getElementById("settingsTagsSummary"),
+    settingsDataSummary: document.getElementById("settingsDataSummary"),
+
+    manageTagsList: document.getElementById("manageTagsList"),
+    manageTagsEmpty: document.getElementById("manageTagsEmpty"),
 
     studentFormTitle: document.getElementById("studentFormTitle"),
     studentFormSubtitle: document.getElementById("studentFormSubtitle"),
@@ -619,34 +630,37 @@
   }
 
   // --- Navigation ---
-  const SUB_UTILITY_VIEWS = new Set(["studentForm", "manageEvents", "benchmarks", "data"]);
-
-  function captureCurrentRoute() {
-    if (SUB_UTILITY_VIEWS.has(nav.view) && nav.returnTo) {
-      return nav.returnTo;
-    }
-    return { view: nav.view, studentId: nav.studentId, eventId: nav.eventId };
-  }
+  const SUB_UTILITY_VIEWS = new Set(["studentForm", "settings", "manageEvents", "manageTags", "benchmarks", "data"]);
+  const SETTINGS_GROUP_VIEWS = new Set(["settings", "manageEvents", "manageTags", "data"]);
 
   function navigateBack() {
-    if (SUB_UTILITY_VIEWS.has(nav.view) && nav.returnTo) {
-      const target = nav.returnTo;
-      nav.returnTo = null;
-      goTo(target.view, { studentId: target.studentId, eventId: target.eventId });
+    if (nav.historyStack.length > 0) {
+      const prev = nav.historyStack.pop();
+      goTo(prev.view, { studentId: prev.studentId, eventId: prev.eventId, fromBack: true });
       return;
     }
     if (nav.view === "detail") {
-      goTo("events", { studentId: nav.studentId });
+      goTo("events", { studentId: nav.studentId, fromBack: true });
     } else {
-      goTo("students");
+      goTo("students", { fromBack: true });
     }
   }
 
+  function renderSettingsHub() {
+    const tagCount = getAllUniqueTags().length;
+    el.settingsEventsSummary.textContent = `目前共 ${state.events.length} 個跳繩項目（新增、改名或刪除）`;
+    el.settingsTagsSummary.textContent =
+      tagCount > 0 ? `目前共 ${tagCount} 個標籤（可改名、合併或批次刪除）` : "尚未建立標籤";
+    el.settingsDataSummary.textContent = `${state.students.length} 位學生 · ${state.records.length} 筆紀錄（iCloud 智慧合併／匯出）`;
+  }
+
   function goTo(view, opts = {}) {
-    if (SUB_UTILITY_VIEWS.has(view)) {
-      nav.returnTo = opts.returnTo !== undefined ? opts.returnTo : captureCurrentRoute();
-    } else {
-      nav.returnTo = null;
+    if (!opts.fromBack) {
+      if (view === "students") {
+        nav.historyStack = [];
+      } else if (SUB_UTILITY_VIEWS.has(view) && nav.view !== view) {
+        nav.historyStack.push({ view: nav.view, studentId: nav.studentId, eventId: nav.eventId });
+      }
     }
 
     nav.view = view;
@@ -659,7 +673,9 @@
       detail: el.viewEventDetail,
       batch: el.viewBatch,
       studentForm: el.viewStudentForm,
+      settings: el.viewSettings,
       manageEvents: el.viewManageEvents,
+      manageTags: el.viewManageTags,
       benchmarks: el.viewBenchmarks,
       data: el.viewData,
     };
@@ -676,8 +692,7 @@
     }
 
     el.benchmarksBtn.classList.toggle("is-active", view === "benchmarks");
-    el.manageEventsBtn.classList.toggle("is-active", view === "manageEvents");
-    el.dataMenuBtn.classList.toggle("is-active", view === "data");
+    el.settingsBtn.classList.toggle("is-active", SETTINGS_GROUP_VIEWS.has(view));
 
     if (view === "students") {
       el.breadcrumbText.textContent = "所有學生";
@@ -714,10 +729,18 @@
       const isEdit = Boolean(opts.editStudentId);
       el.breadcrumbText.textContent = isEdit ? "編輯學生資料" : "新增學生";
       renderStudentFormPage(opts.editStudentId || null);
+    } else if (view === "settings") {
+      el.breadcrumbText.textContent = "設定";
+      stopClock();
+      renderSettingsHub();
     } else if (view === "manageEvents") {
       el.breadcrumbText.textContent = "管理跳繩項目";
       stopClock();
       renderManageEventsList();
+    } else if (view === "manageTags") {
+      el.breadcrumbText.textContent = "管理班別／組別標籤";
+      stopClock();
+      renderManageTagsList();
     } else if (view === "benchmarks") {
       el.breadcrumbText.textContent = "歷年比賽成績庫";
       stopClock();
@@ -737,13 +760,13 @@
     stopClock();
     const tick = () => {
       const now = Date.now();
-      el.liveClockBadge.textContent = `目前時間：${formatDateTimeFull(now)}`;
+      el.liveClockBadge.textContent = `目前時間：${formatDate(now)} ${formatTime(now)}`;
       if (!isTimeManuallyEdited && document.activeElement !== el.recordDateTime) {
         el.recordDateTime.value = toDatetimeLocalValue(now);
       }
     };
     tick();
-    clockInterval = setInterval(tick, 1000);
+    clockInterval = setInterval(tick, 5000);
   }
 
   function stopClock() {
@@ -2556,10 +2579,21 @@
       showToast("請輸入有效數字，例如：80, 79, 69, 68");
       return;
     }
-    bmDraftRanks = nums;
+    // Trim trailing empty slots so new quick-paste entries append right after the last filled rank
+    const existing = bmDraftRanks.slice();
+    while (existing.length > 0 && String(existing[existing.length - 1]).trim() === "") {
+      existing.pop();
+    }
+    const startRank = existing.length + 1;
+    bmDraftRanks = [...existing, ...nums];
+    const endRank = bmDraftRanks.length;
     el.bmQuickPaste.value = "";
     renderBmRanksGrid();
-    showToast(`已填入第 1 至第 ${nums.length} 名成績`);
+    showToast(
+      startRank === 1
+        ? `已填入第 1 至第 ${endRank} 名成績`
+        : `已接續加入第 ${startRank} 至第 ${endRank} 名成績`
+    );
   });
 
   el.bmCancelEditBtn.addEventListener("click", () => {
@@ -2694,8 +2728,80 @@
       .join("");
   }
 
-  el.manageEventsBtn.addEventListener("click", () => goTo("manageEvents"));
+  // --- Settings Hub & Manage Tags Page ---
+  el.settingsBtn.addEventListener("click", () => goTo("settings"));
+  el.settingsManageEventsBtn.addEventListener("click", () => goTo("manageEvents"));
+  el.settingsManageTagsBtn.addEventListener("click", () => goTo("manageTags"));
+  el.settingsDataBtn.addEventListener("click", () => goTo("data"));
   el.quickAddEventBtn.addEventListener("click", () => goTo("manageEvents"));
+
+  function renderManageTagsList() {
+    const allTags = getAllUniqueTags();
+    if (allTags.length === 0) {
+      el.manageTagsList.innerHTML = "";
+      el.manageTagsEmpty.classList.remove("hidden");
+      return;
+    }
+    el.manageTagsEmpty.classList.add("hidden");
+    el.manageTagsList.innerHTML = allTags
+      .map(
+        ({ name, count }) => `
+        <li class="manage-item">
+          <div class="tags-wrap">
+            ${renderTagHtml(name, "font-size:0.86rem;padding:4px 11px;")}
+            <span class="muted-text" style="margin-left:6px;">${count} 位學生</span>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="mini-btn" data-rename-tag="${escapeHtml(name)}">改名</button>
+            <button type="button" class="mini-btn" data-del-tag="${escapeHtml(name)}">刪除</button>
+          </div>
+        </li>
+      `
+      )
+      .join("");
+  }
+
+  el.manageTagsList.addEventListener("click", (e) => {
+    const renameBtn = e.target.closest("[data-rename-tag]");
+    const delBtn = e.target.closest("[data-del-tag]");
+
+    if (renameBtn) {
+      const oldName = renameBtn.getAttribute("data-rename-tag");
+      openEditModal({
+        type: "tag-rename",
+        oldName,
+        title: "修改標籤名稱",
+        submitText: "儲存變更",
+        fieldsHtml: `
+          <div class="field-box">
+            <label class="field-label" for="editTagNewName">新標籤名稱（若與現有標籤同名會自動合併）</label>
+            <input id="editTagNewName" type="text" maxlength="20" value="${escapeHtml(oldName)}" required />
+          </div>
+        `,
+      });
+      return;
+    }
+
+    if (delBtn) {
+      const tagName = delBtn.getAttribute("data-del-tag");
+      const affectedCount = state.students.filter((s) => (s.tags || []).includes(tagName)).length;
+      if (!confirm(`確定刪除標籤「${tagName}」？（會從 ${affectedCount} 位學生移除此標籤，不會刪除學生本身）`)) {
+        return;
+      }
+      const nowTs = Date.now();
+      state.students.forEach((s) => {
+        if ((s.tags || []).includes(tagName)) {
+          s.tags = s.tags.filter((t) => t !== tagName);
+          s.updatedAt = nowTs;
+        }
+      });
+      nav.selectedTags = nav.selectedTags.filter((t) => t !== tagName);
+      batchState.selectedTags = batchState.selectedTags.filter((t) => t !== tagName);
+      saveState();
+      renderManageTagsList();
+      showToast(`已刪除標籤「${tagName}」`);
+    }
+  });
 
   el.addEventForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -2870,6 +2976,31 @@
       if (nav.view === "detail") renderDetailView();
       if (nav.view === "batch") renderBatchView();
       showToast("已更新項目名稱");
+    } else if (editContext.type === "tag-rename") {
+      const oldName = editContext.oldName;
+      const newName = document.getElementById("editTagNewName").value.trim();
+      if (!newName || newName === oldName) {
+        el.editModal.classList.add("hidden");
+        editContext = null;
+        return;
+      }
+      const nowTs = Date.now();
+      state.students.forEach((s) => {
+        if ((s.tags || []).includes(oldName)) {
+          const updated = [];
+          for (const t of s.tags) {
+            const mapped = t === oldName ? newName : t;
+            if (!updated.includes(mapped)) updated.push(mapped);
+          }
+          s.tags = updated;
+          s.updatedAt = nowTs;
+        }
+      });
+      nav.selectedTags = Array.from(new Set(nav.selectedTags.map((t) => (t === oldName ? newName : t))));
+      batchState.selectedTags = Array.from(new Set(batchState.selectedTags.map((t) => (t === oldName ? newName : t))));
+      saveState();
+      renderManageTagsList();
+      showToast(`已將標籤「${oldName}」改為「${newName}」`);
     }
 
     el.editModal.classList.add("hidden");
@@ -3100,7 +3231,6 @@
   }
 
   // --- Data Backup / Export / Demo Page ---
-  el.dataMenuBtn.addEventListener("click", () => goTo("data"));
   el.closeMergePreviewBtn.addEventListener("click", () => {
     pendingImportPlan = null;
     el.mergePreviewCard.classList.add("hidden");
