@@ -4,13 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>跳繩訓練紀錄｜學生進度追蹤系統</title>
-  <meta name="theme-color" content="#0f766e" />
+  <meta id="themeColorMeta" name="theme-color" content="#0f766e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="跳繩紀錄" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="manifest" href="manifest.json" />
+  <script>
+    (function(){try{var t=localStorage.getItem("jump_rope_theme_v1")||"auto";var dark=t==="dark"||(t==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"dark":"light";}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -41,7 +44,20 @@
         </div>
 
         <div class="topbar-actions">
-          <button id="benchmarksBtn" class="ghost-btn topbar-icon-btn" type="button" title="管理歷年比賽成績" aria-label="比賽成績庫">
+          <button id="undoBtn" class="ghost-btn topbar-icon-btn undo-topbar-btn hidden" type="button" title="復原上一步" aria-label="復原上一步">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7v6h6"/>
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+            </svg>
+            <span class="hide-sm">復原</span>
+          </button>
+          <button id="opponentsBtn" class="ghost-btn topbar-icon-btn hide-mobile-tab" type="button" title="對手與繩會查詢" aria-label="對手與繩會查詢">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span class="hide-sm">對手查詢</span>
+          </button>
+          <button id="benchmarksBtn" class="ghost-btn topbar-icon-btn hide-mobile-tab" type="button" title="管理歷年比賽成績" aria-label="比賽成績庫">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
               <path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
@@ -50,12 +66,13 @@
             </svg>
             <span class="hide-sm">比賽成績庫</span>
           </button>
-          <button id="settingsBtn" class="ghost-btn topbar-icon-btn" type="button" title="設定" aria-label="設定">
+          <button id="settingsBtn" class="ghost-btn topbar-icon-btn hide-mobile-tab" type="button" title="設定" aria-label="設定" style="position:relative;">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"/>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
             <span class="hide-sm">設定</span>
+            <span id="topbarBackupDot" class="backup-dot hidden" aria-hidden="true"></span>
           </button>
         </div>
       </div>
@@ -83,8 +100,18 @@
             </svg>
             <input id="studentSearchInput" type="search" placeholder="搜尋學生名字或標籤..." />
           </div>
-          <div class="summary-pill" id="studentCountPill">共 0 位學生</div>
+          <div class="toolbar-right-tools">
+            <select id="studentSortSelect" class="select-control student-sort-select" aria-label="排序方式">
+              <option value="todayClass">📅 今日上堂優先</option>
+              <option value="recent">🕒 最近練習優先</option>
+              <option value="name">🔤 按姓名排序</option>
+              <option value="age">🎂 按年齡排序</option>
+            </select>
+            <div class="summary-pill" id="studentCountPill">共 0 位學生</div>
+          </div>
         </div>
+
+        <div id="todayClassBanner" class="today-class-banner hidden"></div>
 
         <!-- Multi-Tag Filter Bar -->
         <div id="tagFilterBar" class="tag-filter-bar hidden" aria-label="依標籤篩選學生"></div>
@@ -119,10 +146,14 @@
             </div>
           </div>
           <div class="student-banner-actions">
+            <button id="copyStudentReportBtn" type="button" class="secondary-btn">📤 複製戰報</button>
             <button id="editStudentBtn" type="button" class="ghost-btn">編輯資料 / 頭像</button>
             <button id="deleteStudentBtn" type="button" class="danger-ghost-btn">刪除學生</button>
           </div>
         </div>
+
+        <!-- Podium Competition Recommendations Summary -->
+        <div id="studentRecommendCard" class="recommend-card hidden" aria-label="參賽奪獎推介"></div>
 
         <div class="section-header">
           <div>
@@ -159,7 +190,7 @@
           <form id="recordForm" class="record-form">
             <div class="score-input-wrap">
               <div class="score-label-row">
-                <label for="scoreInput" class="field-label">跳繩下數（支援 0.5 下）</label>
+                <label for="scoreInput" class="field-label">跳繩下數</label>
                 <button
                   type="button"
                   id="falseStartBtn"
@@ -171,10 +202,7 @@
                   <span>偷步（扣 10 下）</span>
                 </button>
               </div>
-              <div class="score-stepper">
-                <button type="button" class="step-btn" data-delta="-5">-5</button>
-                <button type="button" class="step-btn" data-delta="-1">-1</button>
-                <button type="button" class="step-btn step-half" data-delta="-0.5">-0.5</button>
+              <div class="score-input-box">
                 <input
                   id="scoreInput"
                   type="number"
@@ -185,9 +213,7 @@
                   placeholder="輸入下數"
                   required
                 />
-                <button type="button" class="step-btn step-half" data-delta="0.5">+0.5</button>
-                <button type="button" class="step-btn" data-delta="1">+1</button>
-                <button type="button" class="step-btn" data-delta="5">+5</button>
+                <span class="score-unit-suffix">下</span>
               </div>
               <div id="falseStartPreview" class="false-start-preview hidden" role="status"></div>
             </div>
@@ -249,7 +275,7 @@
             <div class="chart-filters" role="group" aria-label="篩選顯示範圍">
               <button type="button" class="filter-chip active" data-range="all">全部</button>
               <button type="button" class="filter-chip" data-range="10">近 10 次</button>
-              <button type="button" class="filter-chip" data-range="30d">近 30 天</button>
+              <button type="button" class="filter-chip" data-range="90d">近 3 個月</button>
             </div>
           </div>
 
@@ -285,7 +311,6 @@
                 <input type="checkbox" id="showAllBenchmarksToggle" />
                 <span>顯示全部組別</span>
               </label>
-              <button id="addBenchmarkFromDetailBtn" type="button" class="secondary-btn">+ 新增此項目比賽成績</button>
             </div>
           </div>
           <div id="compareSummaryBanner" class="compare-summary hidden"></div>
@@ -352,6 +377,9 @@
           <div id="batchTagFilterBar" class="tag-filter-bar hidden" aria-label="依班別標籤篩選"></div>
         </div>
 
+        <!-- Live Classroom Session Summary & WhatsApp Report -->
+        <div id="batchReportCard" class="batch-report-card hidden"></div>
+
         <div id="batchStudentsList" class="batch-list"></div>
         <div id="batchEmpty" class="empty-state hidden">
           <div class="empty-icon">📋</div>
@@ -405,7 +433,39 @@
         <div class="page-card stack-gap">
           <div class="page-header">
             <h1>歷年比賽成績庫</h1>
-            <p class="muted-text">輸入各項目歷年比賽的年齡組別、性別與名次下數，系統會自動根據學生生日計算年紀並進行水平對比。</p>
+            <p class="muted-text">輸入或一鍵批量匯入各項目歷年比賽組別與名次（支援並列名次與全組前 XX% 對比）。</p>
+          </div>
+
+          <!-- AI / JSON Batch Benchmark Importer -->
+          <div class="bm-import-bar">
+            <div class="bm-import-copy">
+              <strong>📥 批量匯入比賽成績（AI 轉換檔 / JSON）</strong>
+              <span>將 PDF／網頁交給 AI 轉成標準 JSON 後，一鍵匯入全部年齡組別，不會影響學生資料。</span>
+            </div>
+            <div class="bm-import-actions">
+              <label class="primary-btn" style="cursor:pointer;">
+                <span>選擇 JSON 批量匯入</span>
+                <input id="bmImportFileInput" type="file" accept=".json,application/json" hidden />
+              </label>
+              <button type="button" id="copyAiPromptBtn" class="secondary-btn">📋 複製 AI 轉換指令</button>
+            </div>
+          </div>
+
+          <!-- Inline Batch Benchmark Import Preview -->
+          <div id="bmImportPreviewCard" class="merge-inline-card hidden">
+            <div class="merge-inline-header">
+              <strong>批量匯入比賽成績預覽</strong>
+              <button type="button" id="cancelBmImportBtn" class="mini-btn">取消</button>
+            </div>
+            <p id="bmImportSummaryText" class="muted-text"></p>
+            <div id="bmImportSelectBar" class="bm-import-select-bar hidden">
+              <button type="button" id="bmImportSelectAllBtn" class="mini-btn">全選可匯入</button>
+              <button type="button" id="bmImportDeselectAllBtn" class="mini-btn">全部取消</button>
+            </div>
+            <div id="bmImportPreviewList" class="bm-import-preview-list"></div>
+            <div class="merge-actions-stack">
+              <button type="button" id="confirmBmImportBtn" class="primary-btn">✓ 確認批量匯入全部組別</button>
+            </div>
           </div>
 
           <form id="benchmarkForm" class="benchmark-form">
@@ -461,9 +521,12 @@
 
           <div class="bm-list-header">
             <strong>已儲存的比賽基準</strong>
-            <select id="bmFilterEvent" class="select-control bm-filter-select">
-              <option value="ALL">全部項目</option>
-            </select>
+            <div class="bm-list-tools">
+              <button type="button" id="openOpponentsFromBmBtn" class="secondary-btn" style="padding:6px 11px;font-size:0.84rem;">🔎 對手與繩會查詢</button>
+              <select id="bmFilterEvent" class="select-control bm-filter-select">
+                <option value="ALL">全部項目</option>
+              </select>
+            </div>
           </div>
           <div id="benchmarksList" class="benchmarks-list"></div>
         </div>
@@ -477,10 +540,22 @@
             <p class="muted-text">所有紀錄儲存在這部裝置內，無網絡亦可照常使用。想在手機與電腦之間同步時，把 JSON 備份存至 iCloud Drive，再於另一部機按「智慧合併同步」即可自動合併兩邊新紀錄。</p>
           </div>
 
-          <div id="offlineStatusBox" class="sync-status-banner">
-            <strong id="offlineStatusTitle">檢查離線快取狀態中...</strong>
-            <span id="lastSyncInfo">上次備份／同步：尚未記錄</span>
-            <span style="font-size:0.76rem;opacity:0.85;">App 版本：v2.8（設定中心＋標籤管理）</span>
+          <div id="backupReminderBanner" class="backup-reminder-banner hidden"></div>
+
+          <div id="offlineStatusBox" class="sync-status-panel" aria-label="裝置狀態資訊">
+            <div class="status-panel-kicker">系統狀態（唯讀資訊）</div>
+            <div class="status-row">
+              <span class="status-key">離線快取</span>
+              <span id="offlineStatusTitle" class="status-val">檢查離線快取狀態中...</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">備份紀錄</span>
+              <span id="lastSyncInfo" class="status-val">上次備份／同步：尚未記錄</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">版本編號</span>
+              <span class="status-val">v3.1</span>
+            </div>
           </div>
 
           <!-- Inline Smart Merge Preview Card (shown after selecting JSON file) -->
@@ -535,7 +610,33 @@
         <div class="page-card page-card-narrow stack-gap">
           <div class="page-header">
             <h1>設定</h1>
-            <p class="muted-text">統一管理跳繩項目、班別／組別標籤及資料備份與同步。</p>
+            <p class="muted-text">外觀主題、分齡計算方式、上課時間標籤及資料備份同步。</p>
+          </div>
+
+          <!-- Appearance & Age Calculation Preferences -->
+          <div class="prefs-card stack-gap">
+            <div class="pref-row">
+              <div>
+                <strong>外觀主題</strong>
+                <div class="muted-text">自由選擇淺色、深色，或自動跟隨 iPhone 系統外觀</div>
+              </div>
+              <div id="themeSegmented" class="segmented-control" role="group" aria-label="外觀主題">
+                <button type="button" class="seg-btn" data-theme-choice="auto">自動</button>
+                <button type="button" class="seg-btn" data-theme-choice="light">淺色</button>
+                <button type="button" class="seg-btn" data-theme-choice="dark">深色</button>
+              </div>
+            </div>
+            <div class="pref-divider"></div>
+            <div class="pref-row">
+              <div>
+                <strong>分齡比賽計齡方式</strong>
+                <div id="ageModeHint" class="muted-text">按今日實歲計算學生年紀</div>
+              </div>
+              <div id="ageModeSegmented" class="segmented-control" role="group" aria-label="分齡計齡方式">
+                <button type="button" class="seg-btn" data-age-mode="exact">按實歲</button>
+                <button type="button" class="seg-btn" data-age-mode="birthYear">按出生年份</button>
+              </div>
+            </div>
           </div>
 
           <div class="settings-menu-list">
@@ -561,19 +662,20 @@
                 </svg>
               </div>
               <div class="settings-row-body">
-                <strong>管理班別／組別標籤</strong>
-                <span id="settingsTagsSummary">修改拼寫錯誤的標籤名稱，或批次刪除標籤</span>
+                <strong>管理班別／組別標籤與上課時間</strong>
+                <span id="settingsTagsSummary">設定各班別每週上課日子與時間（當日自動置頂）、改名或刪除</span>
               </div>
               <span class="settings-row-arrow">›</span>
             </button>
 
             <button id="settingsDataBtn" type="button" class="settings-row">
-              <div class="settings-row-icon icon-amber">
+              <div class="settings-row-icon icon-amber" style="position:relative;">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                   <polyline points="7 10 12 15 17 10"/>
                   <line x1="12" y1="15" x2="12" y2="3"/>
                 </svg>
+                <span id="settingsDataBackupDot" class="backup-dot hidden" aria-hidden="true"></span>
               </div>
               <div class="settings-row-body">
                 <strong>資料備份與匯出</strong>
@@ -583,7 +685,74 @@
             </button>
           </div>
 
-          <div class="settings-version-foot">App 版本：v2.8</div>
+          <div class="settings-version-foot">App 版本：v3.1</div>
+        </div>
+      </section>
+
+      <!-- VIEW 11: Opponent & Club Scout Page (對手與繩會查詢) -->
+      <section id="viewOpponents" class="view hidden" aria-label="對手與繩會查詢">
+        <div class="page-card stack-gap">
+          <div class="page-header">
+            <h1>對手與繩會查詢</h1>
+            <p class="muted-text">依年齡、性別、比賽名稱、繩會／學校或項目快速篩選，盤點對手陣容與歷次成績。</p>
+          </div>
+
+          <div class="opp-search-toolbar">
+            <div class="search-box opp-search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input id="oppSearchInput" type="search" placeholder="搜尋對手姓名或關鍵字..." />
+            </div>
+
+            <div class="opp-filters-grid">
+              <div class="opp-filter-field">
+                <label class="field-label" for="oppFilterAge">年齡</label>
+                <select id="oppFilterAge" class="select-control">
+                  <option value="ALL">全部年齡</option>
+                </select>
+              </div>
+              <div class="opp-filter-field">
+                <label class="field-label" for="oppFilterGender">性別</label>
+                <select id="oppFilterGender" class="select-control">
+                  <option value="ALL">全部性別</option>
+                  <option value="M">男子組</option>
+                  <option value="F">女子組</option>
+                  <option value="all">混合組</option>
+                </select>
+              </div>
+              <div class="opp-filter-field">
+                <label class="field-label" for="oppFilterCompetition">比賽名稱</label>
+                <select id="oppFilterCompetition" class="select-control">
+                  <option value="ALL">全部比賽</option>
+                </select>
+              </div>
+              <div class="opp-filter-field">
+                <label class="field-label" for="oppFilterTeam">繩會或學校</label>
+                <select id="oppFilterTeam" class="select-control">
+                  <option value="ALL">全部繩會／學校</option>
+                </select>
+              </div>
+              <div class="opp-filter-field">
+                <label class="field-label" for="oppFilterEvent">比賽項目</label>
+                <select id="oppFilterEvent" class="select-control">
+                  <option value="ALL">全部項目</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="opp-filter-row">
+              <label class="toggle-chip">
+                <input type="checkbox" id="oppFilterTop3" />
+                <span>僅看頭三名</span>
+              </label>
+              <button type="button" id="oppClearSearchBtn" class="ghost-btn hidden">清除全部篩選</button>
+            </div>
+          </div>
+
+          <div id="oppTeamsDirectory" class="opp-teams-directory"></div>
+          <div id="oppResultsMeta" class="opp-results-meta hidden"></div>
+          <div id="oppResultsList" class="opp-results-list"></div>
         </div>
       </section>
 
@@ -592,7 +761,7 @@
         <div class="page-card page-card-narrow stack-gap">
           <div class="page-header">
             <h1>管理班別／組別標籤</h1>
-            <p class="muted-text">修改名稱會自動套用到所有擁有該標籤的學生；如改名成另一個已存在標籤，系統會自動合併去重。刪除標籤不會刪除學生本身。</p>
+            <p class="muted-text">可為每個班別／組別設定每週上課日子（支援多日）與時間，主頁會自動把當日上課的同學置頂顯示；改名或刪除標籤不會刪除學生本身。</p>
           </div>
           <ul id="manageTagsList" class="manage-list"></ul>
           <div id="manageTagsEmpty" class="empty-inline hidden">目前尚未建立任何班別／組別標籤。</div>
@@ -647,8 +816,67 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <!-- Modal: Quick Opponent Profile Sheet -->
+  <div id="opponentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="opponentModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="opponentModalTitle">對手資料</h3>
+        <button type="button" class="close-modal-btn" data-close="opponentModal" aria-label="關閉">✕</button>
+      </div>
+      <div id="opponentModalBody" class="modal-body stack-gap"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Tab Bar -->
+  <nav id="mobileBottomNav" class="bottom-tab-bar" aria-label="主要導覽">
+    <button type="button" class="bottom-tab-btn active" data-nav-tab="students">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>學生</span>
+    </button>
+    <button type="button" class="bottom-tab-btn" data-nav-tab="batch">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+      </svg>
+      <span>批量記分</span>
+    </button>
+    <button type="button" class="bottom-tab-btn" data-nav-tab="benchmarks">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+        <path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+      </svg>
+      <span>比賽庫</span>
+    </button>
+    <button type="button" class="bottom-tab-btn" data-nav-tab="opponents">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <span>對手查詢</span>
+    </button>
+    <button type="button" class="bottom-tab-btn" data-nav-tab="settings">
+      <span class="bottom-tab-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span id="bottomNavBackupDot" class="backup-dot hidden" aria-hidden="true"></span>
+      </span>
+      <span>設定</span>
+    </button>
+  </nav>
+
+  <!-- Lightweight PB Celebration Confetti Layer -->
+  <div id="pbCelebrationBurst" class="pb-confetti-layer" aria-hidden="true"></div>
+
+  <!-- Toast Notification (with optional Undo button) -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button type="button" id="toastUndoBtn" class="toast-undo-btn hidden">↶ 復原</button>
+  </div>
 
   <script src="app.js"></script>
 </body>
