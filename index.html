@@ -436,18 +436,43 @@
             <p class="muted-text">輸入或一鍵批量匯入各項目歷年比賽組別與名次（支援並列名次與全組前 XX% 對比）。</p>
           </div>
 
-          <!-- AI / JSON Batch Benchmark Importer -->
+          <!-- AI / PDF / JSON Batch Benchmark Importer -->
           <div class="bm-import-bar">
             <div class="bm-import-copy">
-              <strong>📥 批量匯入比賽成績（AI 轉換檔 / JSON）</strong>
-              <span>將 PDF／網頁交給 AI 轉成標準 JSON 後，一鍵匯入全部年齡組別，不會影響學生資料。</span>
+              <strong>📥 批量匯入比賽成績（PDF AI 自動轉換 / JSON）</strong>
+              <span>直接選取官方成績 PDF 或截圖，由內建 Gemini AI 自動轉換並預覽；亦可匯入已轉好的 JSON 檔，絕不影響學生資料。</span>
             </div>
             <div class="bm-import-actions">
-              <label class="primary-btn" style="cursor:pointer;">
-                <span>選擇 JSON 批量匯入</span>
+              <button type="button" id="bmImportPdfTriggerBtn" class="primary-btn">📄 匯入 PDF／截圖（AI 轉換）</button>
+              <input id="bmImportPdfInput" type="file" accept=".pdf,application/pdf,image/*" hidden />
+              <label class="secondary-btn" style="cursor:pointer;">
+                <span>選擇 JSON 匯入</span>
                 <input id="bmImportFileInput" type="file" accept=".json,application/json" hidden />
               </label>
-              <button type="button" id="copyAiPromptBtn" class="secondary-btn">📋 複製 AI 轉換指令</button>
+              <button type="button" id="toggleAiKeyBoxBtn" class="ghost-btn">⚙️ 設定 AI 金鑰</button>
+              <button type="button" id="copyAiPromptBtn" class="ghost-btn">📋 複製指令</button>
+            </div>
+
+            <!-- Inline Gemini API Key Setup & Status -->
+            <div id="aiKeyConfigBox" class="ai-key-box hidden">
+              <div class="ai-key-head">
+                <strong>🔑 設定免費 Google Gemini API Key（只儲存在本機）</strong>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="ai-key-link">免費申請金鑰 ↗</a>
+              </div>
+              <p class="muted-text" style="margin:0;font-size:0.8rem;">
+                本 App 為純離線網頁，沒有後台伺服器。在上方 Google AI Studio 免費建立一組 API Key 貼在下方，即可直接在 App 內一鍵上傳 PDF 轉換成績（金鑰只存在你部手機，匯出備份不會外洩）。
+              </p>
+              <div class="ai-key-row">
+                <input id="geminiApiKeyInput" type="password" placeholder="貼上你的 Gemini API Key（以 AIza 開頭）..." autocomplete="off" />
+                <button type="button" id="saveAiKeyBtn" class="primary-btn">儲存金鑰</button>
+                <button type="button" id="clearAiKeyBtn" class="ghost-btn hidden">清除</button>
+              </div>
+            </div>
+
+            <!-- Inline AI Conversion Loading Indicator -->
+            <div id="bmAiLoadingBar" class="ai-loading-bar hidden" role="status" aria-live="polite">
+              <span class="ai-spinner" aria-hidden="true"></span>
+              <span id="bmAiLoadingText">正在透過 Gemini AI 解析 PDF 成績，請稍候約 10–30 秒...</span>
             </div>
           </div>
 
@@ -554,7 +579,7 @@
             </div>
             <div class="status-row">
               <span class="status-key">版本編號</span>
-              <span class="status-val">v3.1</span>
+              <span class="status-val">v3.4</span>
             </div>
           </div>
 
@@ -685,7 +710,7 @@
             </button>
           </div>
 
-          <div class="settings-version-foot">App 版本：v3.1</div>
+          <div class="settings-version-foot">App 版本：v3.4</div>
         </div>
       </section>
 

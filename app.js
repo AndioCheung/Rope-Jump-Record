@@ -4,6 +4,7 @@
   const STORAGE_KEY = "jump_rope_coach_v1";
   const LAST_SYNC_KEY = "jump_rope_last_sync_v1";
   const THEME_KEY = "jump_rope_theme_v1";
+  const GEMINI_KEY_STORAGE = "jump_rope_gemini_api_key_v1";
   const WEEKDAY_LABELS = ["日", "一", "二", "三", "四", "五", "六"];
 
   const DEFAULT_EVENTS = [
@@ -69,6 +70,8 @@
   const undoStack = [];
   const MAX_UNDO = 20;
   const expandedRankCards = new Set();
+  const expandedBenchmarkComps = new Set();
+  const expandedBenchmarkDivs = new Set();
 
   // DOM Elements
   const el = {
@@ -200,7 +203,16 @@
     batchSaveAllBtn: document.getElementById("batchSaveAllBtn"),
 
     // Benchmarks page
+    bmImportPdfTriggerBtn: document.getElementById("bmImportPdfTriggerBtn"),
+    bmImportPdfInput: document.getElementById("bmImportPdfInput"),
     bmImportFileInput: document.getElementById("bmImportFileInput"),
+    toggleAiKeyBoxBtn: document.getElementById("toggleAiKeyBoxBtn"),
+    aiKeyConfigBox: document.getElementById("aiKeyConfigBox"),
+    geminiApiKeyInput: document.getElementById("geminiApiKeyInput"),
+    saveAiKeyBtn: document.getElementById("saveAiKeyBtn"),
+    clearAiKeyBtn: document.getElementById("clearAiKeyBtn"),
+    bmAiLoadingBar: document.getElementById("bmAiLoadingBar"),
+    bmAiLoadingText: document.getElementById("bmAiLoadingText"),
     copyAiPromptBtn: document.getElementById("copyAiPromptBtn"),
     bmImportPreviewCard: document.getElementById("bmImportPreviewCard"),
     cancelBmImportBtn: document.getElementById("cancelBmImportBtn"),
@@ -2702,11 +2714,11 @@
         const idx = batchState.selectedTags.indexOf(tag);
         if (idx >= 0) batchState.selectedTags.splice(idx, 1);
         else batchState.selectedTags.push(tag);
-        renderBatchList();
+        renderBatchView();
       },
       () => {
         batchState.selectedTags = [];
-        renderBatchList();
+        renderBatchView();
       }
     );
 
@@ -3414,6 +3426,8 @@
 
     pendingBmImportPlan = null;
     if (el.bmImportPreviewCard) el.bmImportPreviewCard.classList.add("hidden");
+    if (el.aiKeyConfigBox) el.aiKeyConfigBox.classList.add("hidden");
+    updateAiKeyUI();
     resetBenchmarkForm(preselectEventId, defaultStudent);
     renderBenchmarksList();
   }
@@ -3423,31 +3437,89 @@
     const list = state.benchmarks
       .filter((b) => filterEvt === "ALL" || b.eventId === filterEvt)
       .slice()
-      .sort((a, b) => b.year - a.year || b.createdAt - a.createdAt);
+      .sort((a, b) => b.year - a.year || a.competitionName.localeCompare(b.competitionName, "zh-Hant") || a.ageMin - b.ageMin);
 
     if (list.length === 0) {
       el.benchmarksList.innerHTML = `<div class="empty-inline">尚未有相關比賽基準成績，請於上方輸入或批量匯入。</div>`;
       return;
     }
 
-    el.benchmarksList.innerHTML = list
-      .map((bm) => {
-        const evName = getEvent(bm.eventId)?.name || "已刪除項目";
-        const sorted = bm.results.slice().sort((a, b) => b.score - a.score || a.rank - b.rank);
-        const chips = renderCollapsibleRankChips(`bm_${bm.id}`, bm.id, sorted, null);
+    // Group benchmarks by Competition (Year + Competition Name) so all divisions & rankings collapse cleanly by default
+    const groupsMap = new Map();
+    for (const bm of list) {
+      const compKey = `${bm.year}::${bm.competitionName}`;
+      if (!groupsMap.has(compKey)) {
+        groupsMap.set(compKey, {
+          key: compKey,
+          year: bm.year,
+          competitionName: bm.competitionName,
+          items: [],
+          totalAthletes: 0,
+        });
+      }
+      const g = groupsMap.get(compKey);
+      g.items.push(bm);
+      g.totalAthletes += (bm.results || []).length;
+    }
+
+    const groups = Array.from(groupsMap.values()).sort(
+      (a, b) => b.year - a.year || a.competitionName.localeCompare(b.competitionName, "zh-Hant")
+    );
+
+    el.benchmarksList.innerHTML = groups
+      .map((grp) => {
+        const isOpen = expandedBenchmarkComps.has(grp.key);
+        const eventNames = Array.from(new Set(grp.items.map((b) => getEvent(b.eventId)?.name || "項目")));
+        const itemsHtml = isOpen
+          ? grp.items
+              .slice()
+              .sort((a, b) => {
+                const ea = getEvent(a.eventId)?.name || "";
+                const eb = getEvent(b.eventId)?.name || "";
+                return ea.localeCompare(eb, "zh-Hant") || a.ageMin - b.ageMin || a.gender.localeCompare(b.gender);
+              })
+              .map((bm) => {
+                const evName = getEvent(bm.eventId)?.name || "已刪除項目";
+                const sorted = bm.results.slice().sort((a, b) => b.score - a.score || a.rank - b.rank);
+                const divOpen = expandedBenchmarkDivs.has(bm.id);
+                const top1 = sorted[0];
+                const top3 = sorted.find((r) => r.rank === 3) || sorted[Math.min(2, sorted.length - 1)];
+                const quickSummary = top1
+                  ? `🥇 ${top1.score} 下${top3 && top3 !== top1 ? ` · 🥉 第${top3.rank}名 ${top3.score} 下` : ""}`
+                  : "";
+                const chips = divOpen ? renderCollapsibleRankChips(`bm_${bm.id}`, bm.id, sorted, null) : "";
+                return `
+                  <div class="bm-card">
+                    <div class="bm-card-top">
+                      <button type="button" class="bm-div-toggle" data-toggle-bm-div="${bm.id}">
+                        <strong>${divOpen ? "▾ " : "▸ "}${escapeHtml(evName)} · ${bm.ageMin}–${bm.ageMax}歲 ${formatDivisionGender(bm.gender)}（${sorted.length}人）</strong>
+                        ${quickSummary ? `<div class="bm-div-preview">${quickSummary} · ${divOpen ? "點擊收起名次" : "點擊展開名次"}</div>` : ""}
+                      </button>
+                      <div class="row-actions">
+                        <button type="button" class="mini-btn" data-edit-bm="${bm.id}">編輯</button>
+                        <button type="button" class="mini-btn" data-del-bm="${bm.id}">刪除</button>
+                      </div>
+                    </div>
+                    ${divOpen ? `<div class="rank-chips">${chips}</div>` : ""}
+                  </div>
+                `;
+              })
+              .join("")
+          : "";
+
         return `
-          <div class="bm-card">
-            <div class="bm-card-top">
-              <div>
-                <strong>${bm.year}年 ${escapeHtml(bm.competitionName)}</strong>
-                <div class="muted-text">${escapeHtml(evName)} · ${bm.ageMin}至${bm.ageMax}歲 ${formatDivisionGender(bm.gender)} · 共 ${sorted.length} 人</div>
+          <div class="bm-comp-group ${isOpen ? "is-open" : ""}">
+            <button type="button" class="bm-comp-header" data-toggle-bm-comp="${escapeHtml(grp.key)}" aria-expanded="${isOpen}">
+              <div class="bm-comp-header-left">
+                <span class="bm-comp-chevron" aria-hidden="true">▸</span>
+                <div>
+                  <div class="bm-comp-title">${grp.year}年 ${escapeHtml(grp.competitionName)}</div>
+                  <div class="bm-comp-meta">共 ${grp.items.length} 個組別 · ${grp.totalAthletes} 人 · ${escapeHtml(eventNames.join("、"))}</div>
+                </div>
               </div>
-              <div class="row-actions">
-                <button type="button" class="mini-btn" data-edit-bm="${bm.id}">編輯</button>
-                <button type="button" class="mini-btn" data-del-bm="${bm.id}">刪除</button>
-              </div>
-            </div>
-            <div class="rank-chips">${chips}</div>
+              <span class="percentile-pill">${isOpen ? "收起" : "展開"}</span>
+            </button>
+            ${isOpen ? `<div class="bm-comp-body">${itemsHtml}</div>` : ""}
           </div>
         `;
       })
@@ -3482,6 +3554,12 @@
         existingHint: /(3|三)分鐘.*(單車|耐力|速度)/,
       },
       {
+        defaultId: null,
+        canonicalName: "2分鐘單車步",
+        match: /(2|兩|二)分鐘.*(單車|耐力|速度|endurance)|耐力跳.*(2|兩|二)分鐘|速度耐力.*(2|兩|二)分鐘|2min.*endurance/,
+        existingHint: /(2|兩|二)分鐘.*(單車|耐力|速度)/,
+      },
+      {
         defaultId: "evt_30s_double",
         match: /30秒.*(二重|雙搖|雙重|double)|二重跳.*30秒|30s.*double|srdu/,
         existingHint: /30秒.*(二重|雙搖|雙重)/,
@@ -3512,6 +3590,77 @@
     }
 
     return { eventId: null, eventName: rawName, isNew: true };
+  }
+
+  function parseRobustBenchmarkJson(rawText) {
+    let text = String(rawText || "").replace(/^\uFEFF/, "").trim();
+    // Strip markdown code fences and AI citation annotations (e.g., ```[cite: 13, 14])
+    text = text.replace(/```[a-zA-Z]*\s*/g, "").replace(/\[cite:[^\]]*\]/gi, "").trim();
+
+    const firstStart = text.search(/[{\[]/);
+    if (firstStart === -1) {
+      throw new Error("找不到 JSON 內容，請確認匯入的是有效的比賽成績檔案");
+    }
+    text = text.slice(firstStart);
+
+    const tryParseClean = (s) => {
+      const noTrailingComma = s.replace(/,\s*([}\]])/g, "$1");
+      return JSON.parse(noTrailingComma);
+    };
+
+    // 1. Direct parse (handles clean JSON or JSON with trailing citations already stripped)
+    try {
+      return { parsed: tryParseClean(text), warning: "" };
+    } catch (e) {}
+
+    // 2. Trim any stray prose after the last closing brace/bracket
+    const lastClose = Math.max(text.lastIndexOf("}"), text.lastIndexOf("]"));
+    if (lastClose > 0) {
+      try {
+        return { parsed: tryParseClean(text.slice(0, lastClose + 1)), warning: "" };
+      } catch (e) {}
+    }
+
+    // 3. Auto-recover AI output that got truncated mid-line due to token limit
+    const closeUnclosedBrackets = (snippet) => {
+      const stack = [];
+      let inStr = false;
+      let escaped = false;
+      for (let i = 0; i < snippet.length; i++) {
+        const ch = snippet[i];
+        if (inStr) {
+          if (escaped) escaped = false;
+          else if (ch === "\\") escaped = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') inStr = true;
+        else if (ch === "{") stack.push("}");
+        else if (ch === "[") stack.push("]");
+        else if ((ch === "}" || ch === "]") && stack.length > 0 && stack[stack.length - 1] === ch) {
+          stack.pop();
+        }
+      }
+      return snippet.replace(/,\s*$/, "") + stack.reverse().join("");
+    };
+
+    // Walk backward across complete object endings '}' to salvage all valid records before truncation
+    let pos = text.lastIndexOf("}");
+    let attempts = 0;
+    while (pos > 0 && attempts < 20) {
+      const candidate = closeUnclosedBrackets(text.slice(0, pos + 1));
+      try {
+        const recovered = tryParseClean(candidate);
+        return {
+          parsed: recovered,
+          warning: "⚠️ 偵測到此 JSON 檔在 AI 生成時因字數上限被截斷，已自動搶救截斷前的完整紀錄！建議分批轉換其餘組別。",
+        };
+      } catch (e) {}
+      pos = text.lastIndexOf("}", pos - 1);
+      attempts++;
+    }
+
+    throw new Error("JSON 語法有誤或內容不完整，無法解析");
   }
 
   function buildBenchmarkImportPlan(parsed) {
@@ -3624,6 +3773,7 @@
 3. 不同機構對同一項目命名可能略有不同，請統一轉換成以下標準 eventName：
    - 「30秒單車步」← 涵蓋：30秒速度跳、30秒單車速度跳、單人繩速度跳比賽(30秒)、30s Speed、SRSS
    - 「3分鐘單車步」← 涵蓋：3分鐘耐力跳、3分鐘速度耐力跳、單人繩速度耐力跳比賽(3分鐘)、3min Endurance、SRSE
+   - 「2分鐘單車步」← 涵蓋：2分鐘耐力跳、2分鐘速度耐力跳、單人繩速度耐力跳比賽(2分鐘)、2min Endurance
    - 「30秒二重跳」← 涵蓋：30秒雙搖、30秒雙重跳、30s Double Unders、SRDU
    - 「30秒前跳」← 涵蓋：30秒雙腳前跳、30秒基本前跳
    - 「單人繩三重跳」← 涵蓋：單人繩三重跳比賽、三重跳、個人三重跳、Triple Unders、SRTU
@@ -3631,7 +3781,7 @@
 4. gender 請用 "M"（男子組）、"F"（女子組）或 "ALL"（混合組）。
 5. 年齡範圍必須介乎 3 至 99 歲：「15歲或以下」請填 ageMin=3, ageMax=15；「16歲或以上」請填 ageMin=16, ageMax=99。
 6. 若成績表包含選手姓名與隊伍／學校名稱，請一併保留在選填欄位 "name" 與 "team" 內（方便跨比賽查詢對手）。
-7. 請只輸出純 JSON，結構如下：
+7. 請只輸出純 JSON（不要加上 [cite: ...] 等引用標記）；若 PDF 總人數超過 300 人，請分批（例如每次只轉 1 個項目或 2–3 個組別）輸出，避免達到字數上限而被截斷。結構如下：
 {
   "type": "jump_rope_benchmarks",
   "benchmarks": [
@@ -3746,7 +3896,193 @@
     });
   }
 
-  // Batch benchmark import handlers
+  function getSavedGeminiKey() {
+    try {
+      return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function updateAiKeyUI() {
+    const key = getSavedGeminiKey();
+    if (el.toggleAiKeyBoxBtn) {
+      el.toggleAiKeyBoxBtn.textContent = key ? "✓ 已設 AI 金鑰" : "⚙️ 設定 AI 金鑰";
+    }
+    if (el.clearAiKeyBtn) {
+      el.clearAiKeyBtn.classList.toggle("hidden", !key);
+    }
+    if (el.geminiApiKeyInput) {
+      el.geminiApiKeyInput.value = key;
+    }
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || "");
+        const commaIdx = res.indexOf(",");
+        resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+      };
+      reader.onerror = () => reject(new Error("讀取檔案失敗"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function convertCompetitionFileWithGemini(file, apiKey) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw new Error("目前處於離線狀態，PDF AI 轉換需要連上網絡");
+    }
+    if (file.size && file.size > 18 * 1024 * 1024) {
+      throw new Error("檔案超過 18MB，建議先壓縮或拆分 PDF 後再試");
+    }
+    const base64Data = await fileToBase64(file);
+    const mimeType =
+      file.type || (file.name && file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+
+    const resp = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: AI_CONVERT_PROMPT },
+                { inline_data: { mime_type: mimeType, data: base64Data } },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.1,
+            maxOutputTokens: 65536,
+          },
+        }),
+      }
+    );
+
+    if (!resp.ok) {
+      let apiMsg = "";
+      try {
+        const errBody = await resp.json();
+        apiMsg = errBody && errBody.error && errBody.error.message ? errBody.error.message : "";
+      } catch (e) {}
+      if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
+        throw new Error("Gemini API Key 無效或未啟用，請檢查金鑰是否正確複製");
+      }
+      if (resp.status === 429) {
+        throw new Error("Gemini 免費額度暫時已達上限，請稍候 1 分鐘後再試");
+      }
+      throw new Error(apiMsg || `AI 服務回應錯誤 (${resp.status})`);
+    }
+
+    const data = await resp.json();
+    const cand = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
+    const rawText =
+      cand && cand.content && Array.isArray(cand.content.parts)
+        ? cand.content.parts.map((p) => p.text || "").join("")
+        : "";
+    if (!rawText.trim()) {
+      throw new Error("AI 未能從此檔案擷取到速度跳繩成績，請確認檔案內含清晰成績表");
+    }
+    return rawText;
+  }
+
+  // Batch benchmark import handlers (PDF/Image AI direct + JSON file)
+  if (el.toggleAiKeyBoxBtn && el.aiKeyConfigBox) {
+    el.toggleAiKeyBoxBtn.addEventListener("click", () => {
+      updateAiKeyUI();
+      el.aiKeyConfigBox.classList.toggle("hidden");
+      if (!el.aiKeyConfigBox.classList.contains("hidden") && el.geminiApiKeyInput) {
+        el.geminiApiKeyInput.focus();
+      }
+    });
+  }
+
+  if (el.saveAiKeyBtn) {
+    el.saveAiKeyBtn.addEventListener("click", () => {
+      const val = (el.geminiApiKeyInput && el.geminiApiKeyInput.value ? el.geminiApiKeyInput.value : "").trim();
+      if (!val) {
+        showToast("請貼上有效的 Gemini API Key");
+        return;
+      }
+      try {
+        localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      } catch (e) {}
+      updateAiKeyUI();
+      if (el.aiKeyConfigBox) el.aiKeyConfigBox.classList.add("hidden");
+      showToast("✓ 已儲存 Gemini AI 金鑰！現在可直接匯入 PDF 自動轉換");
+    });
+  }
+
+  if (el.clearAiKeyBtn) {
+    el.clearAiKeyBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+      } catch (e) {}
+      updateAiKeyUI();
+      showToast("已清除本機 AI 金鑰");
+    });
+  }
+
+  if (el.bmImportPdfTriggerBtn && el.bmImportPdfInput) {
+    el.bmImportPdfTriggerBtn.addEventListener("click", () => {
+      const key = getSavedGeminiKey();
+      if (!key) {
+        updateAiKeyUI();
+        if (el.aiKeyConfigBox) el.aiKeyConfigBox.classList.remove("hidden");
+        if (el.geminiApiKeyInput) el.geminiApiKeyInput.focus();
+        showToast("請先貼上免費 Google Gemini API Key（只需設定一次）");
+        return;
+      }
+      el.bmImportPdfInput.click();
+    });
+
+    el.bmImportPdfInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      const key = getSavedGeminiKey();
+      if (!key) {
+        if (el.aiKeyConfigBox) el.aiKeyConfigBox.classList.remove("hidden");
+        showToast("請先設定 Gemini API Key");
+        return;
+      }
+
+      if (el.bmAiLoadingBar) el.bmAiLoadingBar.classList.remove("hidden");
+      if (el.bmAiLoadingText) {
+        el.bmAiLoadingText.textContent = `正在透過 Gemini AI 解析「${file.name}」，請稍候約 10–30 秒...`;
+      }
+      el.bmImportPdfTriggerBtn.disabled = true;
+
+      try {
+        const aiJsonText = await convertCompetitionFileWithGemini(file, key);
+        const { parsed, warning } = parseRobustBenchmarkJson(aiJsonText);
+        const plan = buildBenchmarkImportPlan(parsed);
+        plan.recoveryWarning = warning || "";
+        plan.items.forEach((it) => {
+          it.selected = it.status !== "same";
+        });
+        pendingBmImportPlan = plan;
+        renderBmImportPreview();
+        el.bmImportPreviewCard.classList.remove("hidden");
+        showToast(`✨ AI 轉換完成！識別出 ${plan.items.length} 個組別，請核對後確認匯入`);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        showToast(`AI 轉換失敗：${err && err.message ? err.message : "請檢查網絡或 API Key"}`);
+      } finally {
+        if (el.bmAiLoadingBar) el.bmAiLoadingBar.classList.add("hidden");
+        el.bmImportPdfTriggerBtn.disabled = false;
+      }
+    });
+  }
+
   el.copyAiPromptBtn.addEventListener("click", async () => {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3784,10 +4120,11 @@
     );
     const newEvtMsg = selNewEvents.length ? `｜自動建立新項目：${selNewEvents.join("、")}` : "";
 
+    const warnPrefix = plan.recoveryWarning ? `${plan.recoveryWarning} ` : "";
     el.bmImportSummaryText.textContent =
       actionableTotal === 0
-        ? `此檔案全部 ${same} 個組別都已在資料庫中，無須重複匯入。`
-        : `共 ${plan.items.length} 個組別（已勾選 ${selectedItems.length} / ${actionableTotal} 組可匯入；已存在 ${same} 組）${newEvtMsg}`;
+        ? `${warnPrefix}此檔案全部 ${same} 個組別都已在資料庫中，無須重複匯入。`
+        : `${warnPrefix}共 ${plan.items.length} 個組別（已勾選 ${selectedItems.length} / ${actionableTotal} 組可匯入；已存在 ${same} 組）${newEvtMsg}`;
 
     if (el.bmImportSelectBar) {
       el.bmImportSelectBar.classList.toggle("hidden", actionableTotal === 0);
@@ -3834,17 +4171,21 @@
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result));
+        const { parsed, warning } = parseRobustBenchmarkJson(String(reader.result));
         const plan = buildBenchmarkImportPlan(parsed);
+        plan.recoveryWarning = warning || "";
         plan.items.forEach((it) => {
           it.selected = it.status !== "same";
         });
         pendingBmImportPlan = plan;
         renderBmImportPreview();
         el.bmImportPreviewCard.classList.remove("hidden");
+        if (warning) {
+          showToast("偵測到檔案被 AI 截斷，已自動搶救截斷前的完整紀錄");
+        }
         window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (err) {
-        showToast("讀取失敗：請確認為有效的比賽成績 JSON 檔");
+        showToast(`讀取失敗：${err && err.message ? err.message : "請確認為有效的比賽成績 JSON 檔"}`);
       }
     };
     reader.readAsText(file);
@@ -4502,6 +4843,24 @@
   });
 
   el.benchmarksList.addEventListener("click", (e) => {
+    const compBtn = e.target.closest("[data-toggle-bm-comp]");
+    if (compBtn) {
+      const compKey = compBtn.getAttribute("data-toggle-bm-comp");
+      if (expandedBenchmarkComps.has(compKey)) expandedBenchmarkComps.delete(compKey);
+      else expandedBenchmarkComps.add(compKey);
+      renderBenchmarksList();
+      return;
+    }
+
+    const divBtn = e.target.closest("[data-toggle-bm-div]");
+    if (divBtn) {
+      const bmId = divBtn.getAttribute("data-toggle-bm-div");
+      if (expandedBenchmarkDivs.has(bmId)) expandedBenchmarkDivs.delete(bmId);
+      else expandedBenchmarkDivs.add(bmId);
+      renderBenchmarksList();
+      return;
+    }
+
     const chip = e.target.closest("[data-inspect-bm]");
     if (chip) {
       inspectRankChipFromElement(chip);

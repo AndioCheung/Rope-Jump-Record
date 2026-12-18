@@ -1477,7 +1477,9 @@ input:focus,
 }
 
 .tag-filter-pill.active {
-  box-shadow: 0 0 0 2px #142220;
+  box-shadow: 0 0 0 2.5px var(--primary);
+  font-weight: 800;
+  transform: translateY(-1px);
 }
 
 .tag-filter-count {
@@ -2796,6 +2798,20 @@ input:focus,
   transition: border-color 0.14s, background 0.14s;
 }
 
+.opp-result-card > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.opp-result-card > div:last-child {
+  flex-shrink: 0;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
 .opp-result-card:hover {
   border-color: var(--primary);
   background: #f8fffe;
@@ -2804,12 +2820,15 @@ input:focus,
 .opp-rank-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 0.76rem;
   font-weight: 700;
   background: #f1f5f9;
   color: #334155;
+  white-space: nowrap;
+  max-width: none !important;
+  flex-shrink: 0;
 }
 
 .opp-rank-badge.is-podium {
@@ -3879,6 +3898,213 @@ html[data-theme="dark"] .chart-tooltip {
 html[data-theme="dark"] .live-clock {
   background: rgba(20, 184, 166, 0.16);
   color: #5eead4;
+}
+
+/* Collapsible Competition Accordion in Benchmarks Library */
+.bm-comp-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 0.14s;
+}
+
+.bm-comp-group.is-open {
+  border-color: var(--primary);
+}
+
+.bm-comp-header {
+  width: 100%;
+  border: none;
+  background: var(--surface-subtle);
+  color: var(--text);
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+
+.bm-comp-header:hover {
+  background: var(--primary-soft);
+}
+
+.bm-comp-header-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.bm-comp-chevron {
+  font-size: 0.9rem;
+  color: var(--primary);
+  font-weight: 800;
+  transition: transform 0.16s;
+  flex-shrink: 0;
+}
+
+.bm-comp-group.is-open .bm-comp-chevron {
+  transform: rotate(90deg);
+}
+
+.bm-comp-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.bm-comp-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.bm-comp-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.bm-div-toggle {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+}
+
+.bm-div-toggle:hover strong {
+  color: var(--primary);
+}
+
+.bm-div-preview {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+html[data-theme="dark"] .bm-comp-header {
+  background: var(--surface-subtle);
+}
+
+html[data-theme="dark"] .bm-comp-header:hover {
+  background: rgba(20, 184, 166, 0.14);
+}
+
+html[data-theme="dark"] .bm-comp-body {
+  background: #0d1626;
+}
+
+/* Built-in PDF/Image Gemini AI Importer UI */
+.ai-key-box {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-key-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+
+.ai-key-link {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.ai-key-link:hover {
+  text-decoration: underline;
+}
+
+.ai-key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ai-key-row input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  font-size: 0.88rem;
+}
+
+.ai-loading-bar {
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e40af;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(30, 64, 175, 0.25);
+  border-top-color: #1d4ed8;
+  animation: aiSpin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes aiSpin {
+  to { transform: rotate(360deg); }
+}
+
+html[data-theme="dark"] .ai-key-box {
+  background: #0f172a;
+  border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .ai-key-row input {
+  background: #131d2f;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .ai-loading-bar {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.4);
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .ai-spinner {
+  border-color: rgba(147, 197, 253, 0.25);
+  border-top-color: #60a5fa;
 }
 
 html[data-theme="dark"] .toast {
