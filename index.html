@@ -437,7 +437,7 @@
         <div class="page-card">
           <div class="page-header">
             <h1>管理跳繩項目</h1>
-            <p class="muted-text">你可以自訂新的跳繩項目（例如「1分鐘交叉跳」、「30秒雙搖」），或修改現有項目名稱。</p>
+            <p class="muted-text">可自訂項目及別名（例如為「30秒前繩」加上「前雙腳跳」），別名會自動同步到 AI 轉換指令與匯入配對。</p>
           </div>
           <form id="addEventForm" class="inline-form">
             <input id="newEventName" type="text" maxlength="40" placeholder="輸入新項目名稱（例如：1分鐘單車步）" required />
@@ -538,6 +538,10 @@
                 </select>
               </div>
               <div class="field-box">
+                <label class="field-label" for="bmDivisionLabel">原組別名稱（選填）</label>
+                <input id="bmDivisionLabel" type="text" maxlength="30" placeholder="例如：小學五年級、中學一至三年級" />
+              </div>
+              <div class="field-box">
                 <label class="field-label">年齡範圍（歲）</label>
                 <div class="age-range-row">
                   <input id="bmAgeMin" type="number" min="3" max="99" value="12" required aria-label="最小年齡" />
@@ -594,7 +598,7 @@
             </div>
             <div class="status-row">
               <span class="status-key">版本編號</span>
-              <span class="status-val">v3.27</span>
+              <span class="status-val">v3.28</span>
             </div>
           </div>
 
@@ -733,7 +737,7 @@
             </button>
           </div>
 
-          <div class="settings-version-foot">App 版本：v3.27</div>
+          <div class="settings-version-foot">App 版本：v3.28</div>
         </div>
       </section>
 

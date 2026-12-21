@@ -1,4 +1,4 @@
-const CACHE_NAME = "jump-rope-coach-cache-v43";
+const CACHE_NAME = "jump-rope-coach-cache-v44";
 const ASSETS = [
   "./",
   "./index.html",

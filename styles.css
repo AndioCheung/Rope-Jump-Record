@@ -1268,6 +1268,65 @@ html[data-theme="dark"] .avatar-edit-badge {
   font-weight: 600;
 }
 
+.manage-item-aliases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.event-alias-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--primary-dark, #0f766e);
+  background: var(--primary-soft, #f0fdfa);
+  border: 1px solid rgba(15, 118, 110, 0.2);
+}
+
+.event-alias-pill button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 1px;
+  font-size: 0.78rem;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+.event-alias-pill button:hover {
+  opacity: 1;
+}
+
+.alias-editor-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alias-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.alias-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-theme="dark"] .event-alias-pill {
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(45, 212, 191, 0.3);
+}
+
 .action-cards {
   display: grid;
   gap: 10px;

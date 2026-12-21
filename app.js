@@ -290,6 +290,7 @@
     bmEvent: document.getElementById("bmEvent"),
     bmGender: document.getElementById("bmGender"),
     bmTier: document.getElementById("bmTier"),
+    bmDivisionLabel: document.getElementById("bmDivisionLabel"),
     bmAgeMin: document.getElementById("bmAgeMin"),
     bmAgeMax: document.getElementById("bmAgeMax"),
     bmQuickPaste: document.getElementById("bmQuickPaste"),
@@ -684,8 +685,9 @@
             const res = evaluateScoreAgainstBenchmark(pb, bm);
             if (res && res.equivRank <= 3) {
               podiumLines.push(
-                `  🏅 ${ev.name} → ${bm.year}年 ${bm.competitionName}（${bm.ageMin}–${bm.ageMax}歲${formatDivisionGender(
-                  bm.gender
+                `  🏅 ${ev.name} → ${bm.year}年 ${bm.competitionName}（${formatBenchmarkDivisionLabel(
+                  bm,
+                  true
                 )}）預計第 ${res.equivRank} 名`
               );
             }
@@ -768,6 +770,182 @@
     if (g === "M") return "男子挑戰組";
     if (g === "F") return "女子挑戰組";
     return "男女合併挑戰組";
+  }
+
+  function normalizeEventAliases(raw) {
+    const list = [];
+    const seen = new Set();
+    const pushOne = (val) => {
+      const clean = String(val || "").trim().slice(0, 40);
+      if (!clean) return;
+      const key = clean.replace(/\s+/g, "").toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push(clean);
+    };
+    if (Array.isArray(raw)) {
+      raw.forEach(pushOne);
+    } else if (typeof raw === "string" && raw.trim()) {
+      raw.split(/[,，、;\n]+/).forEach(pushOne);
+    }
+    return list;
+  }
+
+  function cleanDivisionLabel(rawLabel) {
+    let s = String(rawLabel || "").trim();
+    if (!s) return "";
+    // Strip trailing gender / combined / challenge suffixes so we never display "小學五年級男子組 男子組"
+    s = s
+      .replace(/[\s·\-]*((男女合併|男女混合|混合|男子|女子)(挑戰)?組|男女子組|男組|女組)\s*$/i, "")
+      .trim();
+    return s.slice(0, 30);
+  }
+
+  function parseHkGradeToAgeRange(rawText) {
+    const text = String(rawText || "").trim();
+    if (!text) return null;
+
+    let inferredGender = "";
+    if (/男女合併|男女混合|男女子|混合組/.test(text)) inferredGender = "ALL";
+    else if (/女子|女組|女生|girls?|female/i.test(text)) inferredGender = "F";
+    else if (/男子|男組|男生|boys?|male/i.test(text)) inferredGender = "M";
+
+    const cnNumMap = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6 };
+    const cnLabelMap = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六" };
+    const norm = text.replace(/\s+/g, "");
+
+    // 1. Kindergarten
+    if (/幼稚園|幼稚|幼童|幼兒|kindergarten|k[1-3]/i.test(norm)) {
+      const kRange = norm.match(/k([1-3])\s*[至\-–~到]\s*k?([1-3])/i);
+      if (kRange) {
+        const a = Math.min(Number(kRange[1]), Number(kRange[2]));
+        const b = Math.max(Number(kRange[1]), Number(kRange[2]));
+        return { ageMin: 2 + a, ageMax: 3 + b, divisionLabel: cleanDivisionLabel(text) || `幼稚園K${a}–K${b}`, inferredGender };
+      }
+      const kSingle = norm.match(/k([1-3])/i);
+      if (kSingle) {
+        const k = Number(kSingle[1]);
+        return { ageMin: 2 + k, ageMax: 3 + k, divisionLabel: cleanDivisionLabel(text) || `幼稚園K${k}`, inferredGender };
+      }
+      if (/低班|幼兒班/.test(norm)) {
+        return { ageMin: 3, ageMax: 4, divisionLabel: cleanDivisionLabel(text) || "幼稚園低班", inferredGender };
+      }
+      if (/中班/.test(norm)) {
+        return { ageMin: 4, ageMax: 5, divisionLabel: cleanDivisionLabel(text) || "幼稚園中班", inferredGender };
+      }
+      if (/高班/.test(norm)) {
+        return { ageMin: 5, ageMax: 6, divisionLabel: cleanDivisionLabel(text) || "幼稚園高班", inferredGender };
+      }
+      return { ageMin: 3, ageMax: 6, divisionLabel: cleanDivisionLabel(text) || "幼稚園", inferredGender };
+    }
+
+    // 2. Primary range (e.g. 小學一至二年級, 小一至小三, P1-P3, 小1-3)
+    const priRange =
+      norm.match(/小學([一二三四五六1-6])\s*[至\-–~到]\s*(?:小學|小)?([一二三四五六1-6])年?級?/) ||
+      norm.match(/小([一二三四五六1-6])\s*[至\-–~到]\s*小?([一二三四五六1-6])/) ||
+      norm.match(/p([1-6])\s*[至\-–~到]\s*p?([1-6])/i);
+    if (priRange) {
+      const a = Math.min(cnNumMap[priRange[1]], cnNumMap[priRange[2]]);
+      const b = Math.max(cnNumMap[priRange[1]], cnNumMap[priRange[2]]);
+      return {
+        ageMin: 5 + a,
+        ageMax: 6 + b,
+        divisionLabel: cleanDivisionLabel(text) || `小學${cnLabelMap[a]}至${cnLabelMap[b]}年級`,
+        inferredGender,
+      };
+    }
+
+    // 3. Primary single grade (e.g. 小學五年級, 小五, P5)
+    const priSingle =
+      norm.match(/小學([一二三四五六1-6])年?級?/) ||
+      norm.match(/小([一二三四五六1-6])/) ||
+      norm.match(/\bp([1-6])\b/i) ||
+      norm.match(/^p([1-6])/i);
+    if (priSingle) {
+      const g = cnNumMap[priSingle[1]];
+      return {
+        ageMin: 5 + g,
+        ageMax: 6 + g,
+        divisionLabel: cleanDivisionLabel(text) || `小學${cnLabelMap[g]}年級`,
+        inferredGender,
+      };
+    }
+
+    // 4. Primary broad divisions (初小 / 高小 / 小學組)
+    if (/初小/.test(norm)) {
+      return { ageMin: 6, ageMax: 9, divisionLabel: cleanDivisionLabel(text) || "初小組", inferredGender };
+    }
+    if (/高小/.test(norm)) {
+      return { ageMin: 9, ageMax: 12, divisionLabel: cleanDivisionLabel(text) || "高小組", inferredGender };
+    }
+    if (/小學/.test(norm)) {
+      return { ageMin: 6, ageMax: 12, divisionLabel: cleanDivisionLabel(text) || "小學組", inferredGender };
+    }
+
+    // 5. Secondary range (e.g. 中學一至三年級, 中四至中六, S1-S3, F4-F6)
+    const secRange =
+      norm.match(/中學([一二三四五六1-6])\s*[至\-–~到]\s*(?:中學|中)?([一二三四五六1-6])年?級?/) ||
+      norm.match(/中([一二三四五六1-6])\s*[至\-–~到]\s*中?([一二三四五六1-6])/) ||
+      norm.match(/[sf]([1-6])\s*[至\-–~到]\s*[sf]?([1-6])/i);
+    if (secRange) {
+      const a = Math.min(cnNumMap[secRange[1]], cnNumMap[secRange[2]]);
+      const b = Math.max(cnNumMap[secRange[1]], cnNumMap[secRange[2]]);
+      return {
+        ageMin: 11 + a,
+        ageMax: 12 + b,
+        divisionLabel: cleanDivisionLabel(text) || `中學${cnLabelMap[a]}至${cnLabelMap[b]}年級`,
+        inferredGender,
+      };
+    }
+
+    // 6. Secondary single grade (e.g. 中學二年級, 中三, S2, F5)
+    const secSingle =
+      norm.match(/中學([一二三四五六1-6])年?級?/) ||
+      norm.match(/中([一二三四五六1-6])/) ||
+      norm.match(/\b[sf]([1-6])\b/i) ||
+      norm.match(/^[sf]([1-6])/i);
+    if (secSingle) {
+      const g = cnNumMap[secSingle[1]];
+      return {
+        ageMin: 11 + g,
+        ageMax: 12 + g,
+        divisionLabel: cleanDivisionLabel(text) || `中學${cnLabelMap[g]}年級`,
+        inferredGender,
+      };
+    }
+
+    // 7. Secondary broad divisions (初中 / 高中 / 中學組)
+    if (/初中/.test(norm)) {
+      return { ageMin: 12, ageMax: 15, divisionLabel: cleanDivisionLabel(text) || "初中組", inferredGender };
+    }
+    if (/高中/.test(norm)) {
+      return { ageMin: 15, ageMax: 18, divisionLabel: cleanDivisionLabel(text) || "高中組", inferredGender };
+    }
+    if (/中學/.test(norm)) {
+      return { ageMin: 12, ageMax: 18, divisionLabel: cleanDivisionLabel(text) || "中學組", inferredGender };
+    }
+
+    return null;
+  }
+
+  function formatBenchmarkAgeRange(bm) {
+    const amin = Number(bm && bm.ageMin);
+    const amax = Number(bm && bm.ageMax);
+    if (amin === amax) return `${amin}歲`;
+    if (amax >= 99) return `${amin}歲或以上`;
+    return `${amin}–${amax}歲`;
+  }
+
+  function formatBenchmarkDivisionLabel(bm, includeTier = true) {
+    const ageStr = formatBenchmarkAgeRange(bm);
+    const genderStr = includeTier
+      ? formatDivisionGenderWithTier(bm.gender, inferBenchmarkTier(bm))
+      : formatDivisionGender(bm.gender);
+    const divLabel = cleanDivisionLabel(bm && bm.divisionLabel);
+    if (divLabel) {
+      return `${divLabel} ${genderStr}（${ageStr}）`;
+    }
+    return `${ageStr} ${genderStr}`;
   }
 
   function getAchievementCategoryMeta(catId) {
@@ -1133,7 +1311,8 @@
     const evId = overrideEventId || bm.eventId || "";
     const tier = inferBenchmarkTier(bm);
     const name = cleanBenchmarkCompetitionName(bm.competitionName, tier).replace(/\s+/g, "").toLowerCase();
-    return `${Number(bm.year)}|${name}|${evId}|${Number(bm.ageMin)}|${Number(bm.ageMax)}|${bm.gender || "ALL"}|${tier}`;
+    const divLabel = cleanDivisionLabel(bm.divisionLabel).replace(/\s+/g, "").toLowerCase();
+    return `${Number(bm.year)}|${name}|${evId}|${Number(bm.ageMin)}|${Number(bm.ageMax)}|${bm.gender || "ALL"}|${tier}|${divLabel}`;
   }
 
   function areBenchmarkResultsEqual(a, b) {
@@ -1169,9 +1348,10 @@
     // and silently record each athlete's individual gender ("M"/"F") for Opponent Profile display.
     const baseKeyOf = (bm) => {
       const tier = inferBenchmarkTier(bm);
+      const divLabel = cleanDivisionLabel(bm.divisionLabel).replace(/\s+/g, "").toLowerCase();
       return `${Number(bm.year) || 0}|${cleanBenchmarkCompetitionName(bm.competitionName, tier).toLowerCase()}|${
         bm.eventId || bm.resolvedEventId || `NEW:${bm.resolvedEventName || ""}`
-      }|${bm.ageMin}-${bm.ageMax}|${tier}`;
+      }|${bm.ageMin}-${bm.ageMax}|${tier}|${divLabel}`;
     };
 
     const groups = new Map();
@@ -1283,7 +1463,10 @@
       const ageMax = Math.max(ageMin, Math.min(99, parseInt(bm.ageMax, 10) || 99));
       const tier = inferBenchmarkTier(bm);
       const competitionName = cleanBenchmarkCompetitionName(bm.competitionName, tier);
+      const divisionLabel = cleanDivisionLabel(bm.divisionLabel);
       const norm = { ...bm, competitionName, tier, ageMin, ageMax };
+      if (divisionLabel) norm.divisionLabel = divisionLabel;
+      else delete norm.divisionLabel;
       const key = benchmarkDivisionKey(norm);
       const prev = byKey.get(key);
       if (!prev) {
@@ -1470,8 +1653,11 @@
       : [];
     const events =
       Array.isArray(parsed.events) && parsed.events.length > 0
-        ? parsed.events
-        : DEFAULT_EVENTS.map((e) => ({ ...e }));
+        ? parsed.events.map((e) => ({
+            ...e,
+            aliases: normalizeEventAliases(e.aliases),
+          }))
+        : DEFAULT_EVENTS.map((e) => ({ ...e, aliases: [] }));
     const records = Array.isArray(parsed.records) ? parsed.records : [];
     const benchmarks = dedupeBenchmarksList(Array.isArray(parsed.benchmarks) ? parsed.benchmarks : []);
     const tagSchedules = normalizeTagSchedules(parsed.tagSchedules);
@@ -1908,7 +2094,7 @@
               year: bm.year,
               competitionName: bm.competitionName,
               eventName: getEvent(bm.eventId)?.name || "跳繩項目",
-              division: `${bm.ageMin}–${bm.ageMax}歲 ${formatDivisionGender(bm.gender)}`,
+              division: formatBenchmarkDivisionLabel(bm, true),
               rank: r.rank,
               score: r.score,
               total,
@@ -1925,7 +2111,7 @@
         year: clickedBm.year,
         competitionName: clickedBm.competitionName,
         eventName: getEvent(clickedBm.eventId)?.name || "跳繩項目",
-        division: `${clickedBm.ageMin}–${clickedBm.ageMax}歲 ${formatDivisionGender(clickedBm.gender)}`,
+        division: formatBenchmarkDivisionLabel(clickedBm, true),
         rank: clickedResult.rank,
         score: clickedResult.score,
         total: (clickedBm.results || []).length,
@@ -2134,7 +2320,7 @@
           ageMin: bm.ageMin,
           ageMax: bm.ageMax,
           gender: bm.gender,
-          division: `${bm.ageMin}–${bm.ageMax}歲 ${formatDivisionGender(bm.gender)}`,
+          division: formatBenchmarkDivisionLabel(bm, true),
           rank: r.rank,
           score: r.score,
           total: sorted.length,
@@ -3038,7 +3224,7 @@
       for (const bm of matched) {
         const evalRes = evaluateScoreAgainstBenchmark(pb, bm);
         if (!evalRes || evalRes.equivRank > 3) continue;
-        const divisionText = `${bm.ageMin}–${bm.ageMax}歲 ${formatDivisionGenderWithTier(bm.gender, inferBenchmarkTier(bm))}`;
+        const divisionText = formatBenchmarkDivisionLabel(bm, true);
         const thirdScore = evalRes.third ? evalRes.third.score : evalRes.first.score;
 
         podiumRecs.push({
@@ -3633,10 +3819,7 @@
               <div class="compare-item-head">
                 <div class="compare-item-title">
                   <span>${bm.year}年 ${escapeHtml(bm.competitionName)}</span>
-                  <span class="compare-div-badge">${bm.ageMin}–${bm.ageMax}歲 ${formatDivisionGenderWithTier(
-            bm.gender,
-            bmTier
-          )} · ${sorted.length}人</span>
+                  <span class="compare-div-badge">${escapeHtml(formatBenchmarkDivisionLabel(bm, true))} · ${sorted.length}人</span>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                   ${pbEval ? `<span class="verdict-pill ${pbEval.verdictClass}">${pbEval.label}</span>` : ""}
@@ -4554,6 +4737,7 @@
     el.bmEvent.value = defaultEventId || state.events[0]?.id || "";
     el.bmGender.value = defaultStudent && defaultStudent.gender ? defaultStudent.gender : "M";
     if (el.bmTier) el.bmTier.value = "normal";
+    if (el.bmDivisionLabel) el.bmDivisionLabel.value = "";
     const stuAge = defaultStudent ? calculateAge(defaultStudent.birthday) : null;
     if (stuAge !== null) {
       el.bmAgeMin.value = String(Math.max(4, stuAge - 1));
@@ -4625,6 +4809,7 @@
       el.bmEvent.value = bm.eventId;
       el.bmGender.value = bm.gender;
       if (el.bmTier) el.bmTier.value = inferBenchmarkTier(bm);
+      if (el.bmDivisionLabel) el.bmDivisionLabel.value = cleanDivisionLabel(bm.divisionLabel);
       el.bmAgeMin.value = String(bm.ageMin);
       el.bmAgeMax.value = String(bm.ageMax);
       bmDraftRanks = bm.results
@@ -4721,20 +4906,12 @@
                       const focusCls = focusBmId && bm.id === focusBmId ? "is-focused-highlight" : "";
                       const bmTier = inferBenchmarkTier(bm);
                       const tierPill = bmTier === "challenge" ? `<span class="bm-tier-badge">⚡ 挑戰組</span>` : "";
-                      const ageLabel =
-                        bm.ageMin === bm.ageMax
-                          ? `${bm.ageMin}歲`
-                          : bm.ageMax >= 99
-                          ? `${bm.ageMin}歲或以上`
-                          : `${bm.ageMin}–${bm.ageMax}歲`;
+                      const divTitle = formatBenchmarkDivisionLabel(bm, true);
                       return `
                         <div class="bm-card ${genderCardCls} ${focusCls}" data-bm-card-id="${escapeHtml(bm.id)}">
                           <div class="bm-card-top">
                             <button type="button" class="bm-div-toggle" data-toggle-bm-div="${bm.id}">
-                              <strong>${divOpen ? "▾ " : "▸ "}${ageLabel} ${formatDivisionGenderWithTier(
-                        bm.gender,
-                        bmTier
-                      )}（${sorted.length}人）${tierPill}</strong>
+                              <strong>${divOpen ? "▾ " : "▸ "}${escapeHtml(divTitle)}（${sorted.length}人）${tierPill}</strong>
                               ${quickSummary ? `<div class="bm-div-preview">${quickSummary} · ${divOpen ? "點擊收起名次" : "點擊展開名次"}</div>` : ""}
                             </button>
                             <div class="row-actions">
@@ -4805,8 +4982,16 @@
     const byName = state.events.find((e) => e.name.trim().toLowerCase() === rawName.toLowerCase());
     if (byName) return { eventId: byName.id, eventName: byName.name, isNew: false };
 
-    // 3. Common HKRSF / HKRSA / School / English alias matching (prevents duplicate events!)
+    // 2.5. User-defined custom event aliases (highest priority over built-in patterns!)
     const norm = rawName.replace(/\s+/g, "").toLowerCase();
+    for (const ev of state.events || []) {
+      const aliases = normalizeEventAliases(ev.aliases);
+      if (aliases.some((a) => a.replace(/\s+/g, "").toLowerCase() === norm)) {
+        return { eventId: ev.id, eventName: ev.name, isNew: false };
+      }
+    }
+
+    // 3. Common HKRSF / HKRSA / School / English alias matching (prevents duplicate events!)
     const aliasGroups = [
       {
         defaultId: "evt_30s_bike",
@@ -4952,9 +5137,23 @@
     for (const raw of rawList) {
       const year = parseInt(raw.year, 10);
       const competitionName = String(raw.competitionName || "").trim();
-      const rawAgeMin = parseInt(raw.ageMin, 10);
-      const rawAgeMax = parseInt(raw.ageMax, 10);
-      const gender = raw.gender === "M" || raw.gender === "F" || raw.gender === "ALL" ? raw.gender : "ALL";
+      const rawDivInput = String(raw.divisionLabel || raw.grade || raw.division || raw.groupName || raw.group || "").trim();
+      const parsedGrade = rawDivInput ? parseHkGradeToAgeRange(rawDivInput) : null;
+      const divisionLabel = cleanDivisionLabel(raw.divisionLabel || (parsedGrade ? parsedGrade.divisionLabel : rawDivInput));
+
+      let rawAgeMin = parseInt(raw.ageMin, 10);
+      let rawAgeMax = parseInt(raw.ageMax, 10);
+      if ((Number.isNaN(rawAgeMin) || Number.isNaN(rawAgeMax)) && parsedGrade) {
+        rawAgeMin = parsedGrade.ageMin;
+        rawAgeMax = parsedGrade.ageMax;
+      }
+
+      const gender =
+        raw.gender === "M" || raw.gender === "F" || raw.gender === "ALL"
+          ? raw.gender
+          : parsedGrade && parsedGrade.inferredGender
+          ? parsedGrade.inferredGender
+          : "ALL";
       if (!competitionName || Number.isNaN(year) || Number.isNaN(rawAgeMin) || Number.isNaN(rawAgeMax)) continue;
       const ageMin = Math.max(3, Math.min(99, rawAgeMin));
       const ageMax = Math.max(ageMin, Math.min(99, rawAgeMax));
@@ -5003,6 +5202,7 @@
         id: raw.id || null,
         year,
         competitionName: cleanCompName,
+        divisionLabel,
         ageMin,
         ageMax,
         gender,
@@ -5064,8 +5264,23 @@
       seenNames.add(name);
       const norm = name.replace(/\s+/g, "").toLowerCase();
       const matchedHint = aliasHintsByPattern.find((p) => p.test.test(norm));
+      const customAliases = normalizeEventAliases(ev.aliases);
+      const hintParts = [];
+      const seenHint = new Set();
+      const addHintPart = (s) => {
+        const clean = String(s || "").trim();
+        if (!clean) return;
+        const k = clean.replace(/\s+/g, "").toLowerCase();
+        if (k === norm || seenHint.has(k)) return;
+        seenHint.add(k);
+        hintParts.push(clean);
+      };
+      customAliases.forEach(addHintPart);
       if (matchedHint) {
-        eventLines.push(`   - 「${name}」← 涵蓋：${matchedHint.hint}`);
+        matchedHint.hint.split("、").forEach(addHintPart);
+      }
+      if (hintParts.length > 0) {
+        eventLines.push(`   - 「${name}」← 涵蓋：${hintParts.join("、")}`);
       } else {
         eventLines.push(`   - 「${name}」`);
       }
@@ -5090,7 +5305,10 @@ ${eventLines.join("\n")}
    - 其他不屬於上述的項目，直接填中文項目名稱。
 4. gender 請用 "M"（男子組）、"F"（女子組）或 "ALL"（男女合併組）。若官方成績表因人數太少把男女組「合併計算」（同一批選手同時出現在男子組與女子組名單內），請合併為單一組別並設為 "ALL"（男女合併組），並可在該組每位選手加上選填欄位 "gender": "M" 或 "F" 標註個別選手性別，不要重複輸出兩次。
 5. tier 請填 "normal"（普通分齡組）或 "challenge"（如 HKRSA 全港分齡賽「個人挑戰賽／挑戰組」）；如屬挑戰組，competitionName 直接填主賽事名（如 "全港分齡跳繩比賽"）並把 tier 設為 "challenge"。
-6. 年齡範圍必須介乎 3 至 99 歲：「15歲或以下」請填 ageMin=3, ageMax=15；「16歲或以上」請填 ageMin=16, ageMax=99。
+6. 年齡範圍必須介乎 3 至 99 歲：「15歲或以下」請填 ageMin=3, ageMax=15；「16歲或以上」請填 ageMin=16, ageMax=99。若成績表以香港學校年級分組（沒有直接寫歲數），請加上選填欄位 "divisionLabel" 保留原年級名（例如 "小學五年級"、"中學一至三年級"，不含男女字眼），並依香港 9 月入學跨歲區間換算 ageMin 與 ageMax：
+   - 幼稚園：ageMin=3, ageMax=6（K1: 3–4、K2: 4–5、K3: 5–6）
+   - 小學一年級：6–7｜小二：7–8｜小三：8–9｜小四：9–10｜小五：10–11｜小六：11–12
+   - 中學一至三年級（初中）：12–15｜中學四至六年級（高中）：15–18（單一年級：中一 12–13 … 中六 17–18）
 7. 若成績表包含選手姓名與隊伍／學校名稱，請一併保留在選填欄位 "name" 與 "team" 內（方便跨比賽查詢對手）。
 8. 請只輸出純 JSON（不要加上 [cite: ...] 等引用標記）；若 PDF 總人數超過 300 人，請分批（例如每次只轉 1 個項目或 2–3 個組別）輸出，避免達到字數上限而被截斷。
 9. 如果"competitionName"包含年份，即只保留比賽名，因為年份訊息在"year"已經有了。例如全港東區跳繩比賽2026， "competitionName":"全港東區跳繩比賽"，"year":"2026"
@@ -5102,6 +5320,7 @@ ${eventLines.join("\n")}
       "year": 2025,
       "competitionName": "全港分齡跳繩比賽",
       "eventName": "30秒單車步",
+      "divisionLabel": "",
       "ageMin": 12,
       "ageMax": 13,
       "gender": "M",
@@ -5325,7 +5544,7 @@ ${eventLines.join("\n")}
               <input type="checkbox" data-bm-import-idx="${idx}" ${checked ? "checked" : ""} ${isSame ? "disabled" : ""} />
               <span><strong>${it.year} ${escapeHtml(it.competitionName)}</strong> · ${escapeHtml(
           it.resolvedEventName
-        )} · ${it.ageMin}–${it.ageMax}歲 ${formatDivisionGenderWithTier(it.gender, it.tier)} (${it.results.length}人)</span>
+        )} · ${escapeHtml(formatBenchmarkDivisionLabel(it, true))} (${it.results.length}人)</span>
             </label>
             ${badgeFor(it.status)}
           </div>
@@ -5455,11 +5674,12 @@ ${eventLines.join("\n")}
           existing.ageMin = it.ageMin;
           existing.ageMax = it.ageMax;
           existing.tier = inferBenchmarkTier(it);
+          if (cleanDivisionLabel(it.divisionLabel)) existing.divisionLabel = cleanDivisionLabel(it.divisionLabel);
           existing.updatedAt = nowTs;
           updated++;
         }
       } else {
-        state.benchmarks.push({
+        const newBm = {
           id: it.id || uid("bm"),
           year: it.year,
           competitionName: it.competitionName,
@@ -5471,7 +5691,9 @@ ${eventLines.join("\n")}
           results: it.results,
           createdAt: nowTs,
           updatedAt: nowTs,
-        });
+        };
+        if (cleanDivisionLabel(it.divisionLabel)) newBm.divisionLabel = cleanDivisionLabel(it.divisionLabel);
+        state.benchmarks.push(newBm);
         added++;
       }
     }
@@ -6014,6 +6236,17 @@ ${eventLines.join("\n")}
     renderBenchmarksList();
   });
 
+  if (el.bmDivisionLabel) {
+    el.bmDivisionLabel.addEventListener("change", () => {
+      const parsed = parseHkGradeToAgeRange(el.bmDivisionLabel.value);
+      if (!parsed) return;
+      el.bmDivisionLabel.value = parsed.divisionLabel;
+      el.bmAgeMin.value = String(parsed.ageMin);
+      el.bmAgeMax.value = String(parsed.ageMax);
+      if (parsed.inferredGender) el.bmGender.value = parsed.inferredGender;
+    });
+  }
+
   el.benchmarkForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const year = parseInt(el.bmYear.value, 10);
@@ -6021,6 +6254,7 @@ ${eventLines.join("\n")}
     const eventId = el.bmEvent.value;
     const gender = el.bmGender.value;
     const tier = el.bmTier && el.bmTier.value === "challenge" ? "challenge" : "normal";
+    const divisionLabel = el.bmDivisionLabel ? cleanDivisionLabel(el.bmDivisionLabel.value) : "";
     const ageMin = parseInt(el.bmAgeMin.value, 10);
     const ageMax = parseInt(el.bmAgeMax.value, 10);
 
@@ -6037,7 +6271,7 @@ ${eventLines.join("\n")}
     }
 
     const cleanCompName = cleanBenchmarkCompetitionName(competitionName, tier);
-    const dupKey = benchmarkDivisionKey({ year, competitionName: cleanCompName, eventId, ageMin, ageMax, gender, tier });
+    const dupKey = benchmarkDivisionKey({ year, competitionName: cleanCompName, eventId, ageMin, ageMax, gender, tier, divisionLabel });
     const dupMatch = !editingBenchmarkId
       ? state.benchmarks.find((b) => benchmarkDivisionKey(b) === dupKey)
       : null;
@@ -6056,6 +6290,8 @@ ${eventLines.join("\n")}
         existing.eventId = eventId;
         existing.gender = gender;
         existing.tier = tier;
+        if (divisionLabel) existing.divisionLabel = divisionLabel;
+        else delete existing.divisionLabel;
         existing.ageMin = ageMin;
         existing.ageMax = ageMax;
         existing.results = results;
@@ -6063,7 +6299,7 @@ ${eventLines.join("\n")}
       }
       showToast("已更新比賽成績", { undoable: true });
     } else {
-      state.benchmarks.push({
+      const newBm = {
         id: uid("bm"),
         year,
         competitionName: cleanCompName,
@@ -6075,7 +6311,9 @@ ${eventLines.join("\n")}
         results,
         createdAt: Date.now(),
         updatedAt: Date.now(),
-      });
+      };
+      if (divisionLabel) newBm.divisionLabel = divisionLabel;
+      state.benchmarks.push(newBm);
       showToast("已儲存比賽成績", { undoable: true });
     }
 
@@ -6214,18 +6452,40 @@ ${eventLines.join("\n")}
   });
 
   // --- Manage Events Page ---
+  function renderEventAliasEditorPills(aliases) {
+    if (!aliases || aliases.length === 0) {
+      return `<span class="muted-text" style="font-size:0.78rem;">尚未新增別名</span>`;
+    }
+    return aliases
+      .map(
+        (a, idx) =>
+          `<span class="event-alias-pill">${escapeHtml(a)}<button type="button" data-remove-evt-alias="${idx}" aria-label="移除別名 ${escapeHtml(
+            a
+          )}">✕</button></span>`
+      )
+      .join("");
+  }
+
   function renderManageEventsList() {
     el.manageEventsList.innerHTML = state.events
       .map((ev) => {
         const recCount = state.records.filter((r) => r.eventId === ev.id).length;
+        const aliases = normalizeEventAliases(ev.aliases);
+        const aliasHtml =
+          aliases.length > 0
+            ? `<div class="manage-item-aliases">${aliases
+                .map((a) => `<span class="event-alias-pill">${escapeHtml(a)}</span>`)
+                .join("")}</div>`
+            : "";
         return `
           <li class="manage-item">
-            <div>
+            <div style="min-width:0;flex:1;">
               <div class="manage-item-title">${escapeHtml(ev.name)}</div>
-              <div class="muted-text">${recCount} 筆紀錄</div>
+              <div class="muted-text">${recCount} 筆紀錄${aliases.length ? ` · ${aliases.length} 個別名` : ""}</div>
+              ${aliasHtml}
             </div>
             <div class="row-actions">
-              <button type="button" class="mini-btn" data-rename-evt="${ev.id}">改名</button>
+              <button type="button" class="mini-btn" data-rename-evt="${ev.id}">編輯</button>
               <button type="button" class="mini-btn" data-del-evt="${ev.id}">刪除</button>
             </div>
           </li>
@@ -6368,6 +6628,7 @@ ${eventLines.join("\n")}
     state.events.push({
       id: uid("evt"),
       name,
+      aliases: [],
       createdAt: Date.now(),
     });
     saveState();
@@ -6387,15 +6648,27 @@ ${eventLines.join("\n")}
       const id = renameBtn.getAttribute("data-rename-evt");
       const ev = getEvent(id);
       if (!ev) return;
+      const draftAliases = normalizeEventAliases(ev.aliases);
       openEditModal({
         type: "event",
         id: ev.id,
-        title: "修改項目名稱",
+        draftAliases,
+        title: "編輯跳繩項目與別名",
         submitText: "儲存變更",
         fieldsHtml: `
           <div class="field-box">
             <label class="field-label" for="editEvtName">項目名稱</label>
             <input id="editEvtName" type="text" maxlength="40" value="${escapeHtml(ev.name)}" required />
+          </div>
+          <div class="field-box">
+            <label class="field-label" for="editEvtAliasInput">比賽別名（會自動同步至 AI 轉換指令與匯入配對）</label>
+            <div class="alias-editor-box">
+              <div class="alias-add-row">
+                <input id="editEvtAliasInput" type="text" maxlength="60" placeholder="例如：前雙腳跳（可用逗號一次加多個）" />
+                <button type="button" id="addEvtAliasBtn" class="secondary-btn" style="padding:8px 12px;flex-shrink:0;">+ 加入</button>
+              </div>
+              <div id="editEvtAliasesWrap" class="manage-item-aliases">${renderEventAliasEditorPills(draftAliases)}</div>
+            </div>
           </div>
         `,
       });
@@ -6498,10 +6771,44 @@ ${eventLines.join("\n")}
   }
 
   if (el.editModalFields) {
+    const commitDraftAliasInput = () => {
+      if (!editContext || editContext.type !== "event") return;
+      const inp = document.getElementById("editEvtAliasInput");
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (!val) return;
+      const added = normalizeEventAliases(val);
+      editContext.draftAliases = normalizeEventAliases([...(editContext.draftAliases || []), ...added]);
+      inp.value = "";
+      const wrap = document.getElementById("editEvtAliasesWrap");
+      if (wrap) wrap.innerHTML = renderEventAliasEditorPills(editContext.draftAliases);
+    };
+
     el.editModalFields.addEventListener("click", (e) => {
+      const addAliasBtn = e.target.closest("#addEvtAliasBtn");
+      if (addAliasBtn) {
+        commitDraftAliasInput();
+        return;
+      }
+      const remAliasBtn = e.target.closest("[data-remove-evt-alias]");
+      if (remAliasBtn && editContext && editContext.type === "event") {
+        const idx = Number(remAliasBtn.getAttribute("data-remove-evt-alias"));
+        if (!Number.isNaN(idx) && Array.isArray(editContext.draftAliases)) {
+          editContext.draftAliases.splice(idx, 1);
+          const wrap = document.getElementById("editEvtAliasesWrap");
+          if (wrap) wrap.innerHTML = renderEventAliasEditorPills(editContext.draftAliases);
+        }
+        return;
+      }
       const dayBtn = e.target.closest("[data-weekday]");
       if (!dayBtn) return;
       dayBtn.classList.toggle("selected");
+    });
+    el.editModalFields.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target && e.target.id === "editEvtAliasInput") {
+        e.preventDefault();
+        commitDraftAliasInput();
+      }
     });
     el.editModalFields.addEventListener("change", (e) => {
       if (e.target && e.target.id === "editAchCategory") {
@@ -6543,15 +6850,23 @@ ${eventLines.join("\n")}
       if (!ev) return;
       const name = document.getElementById("editEvtName").value.trim();
       if (!name) return;
-      pushUndo(`改名項目「${ev.name}」`);
+      const pendingAliasInput = document.getElementById("editEvtAliasInput");
+      const extraAliases = pendingAliasInput && pendingAliasInput.value.trim()
+        ? normalizeEventAliases(pendingAliasInput.value)
+        : [];
+      const nextAliases = normalizeEventAliases([...(editContext.draftAliases || []), ...extraAliases]).filter(
+        (a) => a.replace(/\s+/g, "").toLowerCase() !== name.replace(/\s+/g, "").toLowerCase()
+      );
+      pushUndo(`編輯項目「${ev.name}」`);
       ev.name = name;
+      ev.aliases = nextAliases;
       ev.updatedAt = Date.now();
       saveState();
       renderManageEventsList();
       if (nav.view === "events") renderEventsView();
       if (nav.view === "detail") renderDetailView();
       if (nav.view === "batch") renderBatchView();
-      showToast("已更新項目名稱", { undoable: true });
+      showToast("已更新項目與別名（AI 轉換指令已同步）", { undoable: true });
     } else if (editContext.type === "tag-rename") {
       const oldName = editContext.oldName;
       const newName = document.getElementById("editTagNewName").value.trim();
@@ -6821,22 +7136,34 @@ ${eventLines.join("\n")}
     for (const inEv of incoming.events) {
       const byId = eventById.get(inEv.id);
       if (byId) {
+        let changed = false;
+        const mergedAliases = normalizeEventAliases([...(byId.aliases || []), ...(inEv.aliases || [])]);
+        if (mergedAliases.length !== (byId.aliases || []).length) {
+          byId.aliases = mergedAliases;
+          changed = true;
+        }
         if (itemTimestamp(inEv) > itemTimestamp(byId) && inEv.name !== byId.name) {
           byId.name = inEv.name;
           byId.updatedAt = itemTimestamp(inEv);
-          summary.events.updated++;
-        } else {
-          summary.events.skipped++;
+          changed = true;
         }
+        if (changed) summary.events.updated++;
+        else summary.events.skipped++;
         continue;
       }
       const normName = (inEv.name || "").trim().toLowerCase();
       const byName = eventByName.get(normName);
       if (byName) {
         eventIdRemap.set(inEv.id, byName.id);
-        summary.events.skipped++;
+        const mergedAliases = normalizeEventAliases([...(byName.aliases || []), ...(inEv.aliases || [])]);
+        if (mergedAliases.length !== (byName.aliases || []).length) {
+          byName.aliases = mergedAliases;
+          summary.events.updated++;
+        } else {
+          summary.events.skipped++;
+        }
       } else {
-        const copy = { ...inEv };
+        const copy = { ...inEv, aliases: normalizeEventAliases(inEv.aliases) };
         merged.events.push(copy);
         eventById.set(copy.id, copy);
         eventByName.set(normName, copy);
