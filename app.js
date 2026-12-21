@@ -138,6 +138,7 @@
   const MAX_UNDO = 20;
   const expandedRankCards = new Set();
   const expandedBenchmarkComps = new Set();
+  const expandedBenchmarkEvents = new Set();
   const expandedBenchmarkDivs = new Set();
   let oppTeamsExpanded = false;
   let activeOpponentProfileCtx = null;
@@ -368,7 +369,6 @@
     avatarLightboxEditBtn: document.getElementById("avatarLightboxEditBtn"),
     studentLayoutSegmented: document.getElementById("studentLayoutSegmented"),
     scrollToTopBtn: document.getElementById("scrollToTopBtn"),
-    edgeSwipeIndicator: document.getElementById("edgeSwipeIndicator"),
 
     toast: document.getElementById("toast"),
     toastText: document.getElementById("toastText"),
@@ -4582,7 +4582,15 @@
     el.bmFilterEvent.value = focusBmId ? "ALL" : preselectEventId || "ALL";
 
     if (focusCompKey) expandedBenchmarkComps.add(focusCompKey);
-    if (focusBmId) expandedBenchmarkDivs.add(focusBmId);
+    if (focusBmId) {
+      expandedBenchmarkDivs.add(focusBmId);
+      const focusBm = state.benchmarks.find((b) => b.id === focusBmId);
+      if (focusBm) {
+        const compKey = focusCompKey || `${focusBm.year}::${focusBm.competitionName}`;
+        expandedBenchmarkComps.add(compKey);
+        expandedBenchmarkEvents.add(`${compKey}::${focusBm.eventId}`);
+      }
+    }
 
     renderBenchmarksList(focusBmId);
 
@@ -4671,50 +4679,96 @@
     el.benchmarksList.innerHTML = groups
       .map((grp) => {
         const isOpen = expandedBenchmarkComps.has(grp.key);
-        const itemsHtml = isOpen
-          ? grp.items
-              .slice()
-              .sort((a, b) => {
-                const ea = getEvent(a.eventId)?.name || "";
-                const eb = getEvent(b.eventId)?.name || "";
-                return ea.localeCompare(eb, "zh-Hant") || a.ageMin - b.ageMin || a.gender.localeCompare(b.gender);
-              })
-              .map((bm) => {
-                const evName = getEvent(bm.eventId)?.name || "已刪除項目";
-                const sorted = bm.results.slice().sort((a, b) => b.score - a.score || a.rank - b.rank);
-                const divOpen = expandedBenchmarkDivs.has(bm.id);
-                const top1 = sorted[0];
-                const top3 = sorted.find((r) => r.rank === 3) || sorted[Math.min(2, sorted.length - 1)];
-                const quickSummary = top1
-                  ? `🥇 ${top1.score} 下${top3 && top3 !== top1 ? ` · 🥉 第${top3.rank}名 ${top3.score} 下` : ""}`
-                  : "";
-                const chips = divOpen ? renderCollapsibleRankChips(`bm_${bm.id}`, bm.id, sorted, null) : "";
-                const genderCardCls =
-                  bm.gender === "F" ? "bm-gender-f" : bm.gender === "M" ? "bm-gender-m" : "bm-gender-all";
-                const focusCls = focusBmId && bm.id === focusBmId ? "is-focused-highlight" : "";
-                const bmTier = inferBenchmarkTier(bm);
-                const tierPill = bmTier === "challenge" ? `<span class="bm-tier-badge">⚡ 挑戰組</span>` : "";
-                return `
-                  <div class="bm-card ${genderCardCls} ${focusCls}" data-bm-card-id="${escapeHtml(bm.id)}">
-                    <div class="bm-card-top">
-                      <button type="button" class="bm-div-toggle" data-toggle-bm-div="${bm.id}">
-                        <strong>${divOpen ? "▾ " : "▸ "}${escapeHtml(evName)} · ${bm.ageMin}–${bm.ageMax}歲 ${formatDivisionGenderWithTier(
-                  bm.gender,
-                  bmTier
-                )}（${sorted.length}人）${tierPill}</strong>
-                        ${quickSummary ? `<div class="bm-div-preview">${quickSummary} · ${divOpen ? "點擊收起名次" : "點擊展開名次"}</div>` : ""}
-                      </button>
-                      <div class="row-actions">
-                        <button type="button" class="mini-btn" data-edit-bm="${bm.id}">編輯</button>
-                        <button type="button" class="mini-btn" data-del-bm="${bm.id}">刪除</button>
-                      </div>
+        let eventsHtml = "";
+        if (isOpen) {
+          // Group divisions by Event inside each Competition so user picks an event first!
+          const evtMap = new Map();
+          for (const bm of grp.items) {
+            const evId = bm.eventId || "unknown";
+            if (!evtMap.has(evId)) {
+              evtMap.set(evId, {
+                eventId: evId,
+                eventName: getEvent(evId)?.name || "已刪除項目",
+                items: [],
+              });
+            }
+            evtMap.get(evId).items.push(bm);
+          }
+
+          const eventGroups = Array.from(evtMap.values()).sort((a, b) =>
+            a.eventName.localeCompare(b.eventName, "zh-Hant")
+          );
+
+          eventsHtml = eventGroups
+            .map((evGrp) => {
+              const evtKey = `${grp.key}::${evGrp.eventId}`;
+              const isEvtOpen = filterEvt !== "ALL" || expandedBenchmarkEvents.has(evtKey);
+              const divsHtml = isEvtOpen
+                ? evGrp.items
+                    .slice()
+                    .sort((a, b) => a.ageMin - b.ageMin || a.ageMax - b.ageMax || a.gender.localeCompare(b.gender))
+                    .map((bm) => {
+                      const sorted = bm.results.slice().sort((a, b) => b.score - a.score || a.rank - b.rank);
+                      const divOpen = expandedBenchmarkDivs.has(bm.id);
+                      const top1 = sorted[0];
+                      const top3 = sorted.find((r) => r.rank === 3) || sorted[Math.min(2, sorted.length - 1)];
+                      const quickSummary = top1
+                        ? `🥇 ${top1.score} 下${top3 && top3 !== top1 ? ` · 🥉 第${top3.rank}名 ${top3.score} 下` : ""}`
+                        : "";
+                      const chips = divOpen ? renderCollapsibleRankChips(`bm_${bm.id}`, bm.id, sorted, null) : "";
+                      const genderCardCls =
+                        bm.gender === "F" ? "bm-gender-f" : bm.gender === "M" ? "bm-gender-m" : "bm-gender-all";
+                      const focusCls = focusBmId && bm.id === focusBmId ? "is-focused-highlight" : "";
+                      const bmTier = inferBenchmarkTier(bm);
+                      const tierPill = bmTier === "challenge" ? `<span class="bm-tier-badge">⚡ 挑戰組</span>` : "";
+                      const ageLabel =
+                        bm.ageMin === bm.ageMax
+                          ? `${bm.ageMin}歲`
+                          : bm.ageMax >= 99
+                          ? `${bm.ageMin}歲或以上`
+                          : `${bm.ageMin}–${bm.ageMax}歲`;
+                      return `
+                        <div class="bm-card ${genderCardCls} ${focusCls}" data-bm-card-id="${escapeHtml(bm.id)}">
+                          <div class="bm-card-top">
+                            <button type="button" class="bm-div-toggle" data-toggle-bm-div="${bm.id}">
+                              <strong>${divOpen ? "▾ " : "▸ "}${ageLabel} ${formatDivisionGenderWithTier(
+                        bm.gender,
+                        bmTier
+                      )}（${sorted.length}人）${tierPill}</strong>
+                              ${quickSummary ? `<div class="bm-div-preview">${quickSummary} · ${divOpen ? "點擊收起名次" : "點擊展開名次"}</div>` : ""}
+                            </button>
+                            <div class="row-actions">
+                              <button type="button" class="mini-btn" data-edit-bm="${bm.id}">編輯</button>
+                              <button type="button" class="mini-btn" data-del-bm="${bm.id}">刪除</button>
+                            </div>
+                          </div>
+                          ${divOpen ? `<div class="rank-chips">${chips}</div>` : ""}
+                        </div>
+                      `;
+                    })
+                    .join("")
+                : "";
+
+              return `
+                <div class="bm-event-group ${isEvtOpen ? "is-open" : ""}">
+                  <div class="bm-event-header-wrap">
+                    <button type="button" class="bm-event-header" data-toggle-bm-evt="${escapeHtml(evtKey)}" aria-expanded="${isEvtOpen}">
+                      <span class="bm-event-header-left">
+                        <span class="bm-event-chevron" aria-hidden="true">${isEvtOpen ? "▾" : "▸"}</span>
+                        <strong>${escapeHtml(evGrp.eventName)}</strong>
+                      </span>
+                    </button>
+                    <div class="bm-event-actions">
+                      <span class="bm-event-count-pill">${evGrp.items.length} 組</span>
+                      <button type="button" class="mini-btn" data-del-bm-evt="${escapeHtml(evtKey)}">刪除</button>
                     </div>
-                    ${divOpen ? `<div class="rank-chips">${chips}</div>` : ""}
                   </div>
-                `;
-              })
-              .join("")
-          : "";
+                  ${isEvtOpen ? `<div class="bm-event-body">${divsHtml}</div>` : ""}
+                </div>
+              `;
+            })
+            .join("");
+        }
 
         return `
           <div class="bm-comp-group ${isOpen ? "is-open" : ""}">
@@ -4730,7 +4784,7 @@
                 <span class="percentile-pill">${isOpen ? "收起" : "展開"}</span>
               </div>
             </div>
-            ${isOpen ? `<div class="bm-comp-body">${itemsHtml}</div>` : ""}
+            ${isOpen ? `<div class="bm-comp-body">${eventsHtml}</div>` : ""}
           </div>
         `;
       })
@@ -4776,9 +4830,16 @@
         existingHint: /30秒.*(二重|雙搖|雙重)/,
       },
       {
+        defaultId: null,
+        canonicalName: "30秒後繩",
+        match: /30秒.*(後跳|後繩|backward)|後(跳|繩).*30秒/,
+        existingHint: /30秒.*(後跳|後繩)/,
+      },
+      {
         defaultId: "evt_30s_forward",
-        match: /30秒.*(前跳|雙腳)|前跳.*30秒/,
-        existingHint: /30秒.*前跳/,
+        match: /30秒.*(前跳|前繩|雙腳)|前(跳|繩).*30秒/,
+        exclude: /後|交叉|開合|單腳|二重|雙搖|三重/,
+        existingHint: /30秒.*(前跳|前繩)/,
       },
       {
         defaultId: null,
@@ -4789,6 +4850,7 @@
     ];
 
     for (const group of aliasGroups) {
+      if (group.exclude && group.exclude.test(norm)) continue;
       if (group.match.test(norm)) {
         if (group.defaultId) {
           const byDef = getEvent(group.defaultId);
@@ -4983,24 +5045,56 @@
     return { items, newEvents: Array.from(newEventsToCreate), counts };
   }
 
-  const AI_CONVERT_PROMPT = `請幫我將以下跳繩比賽成績（PDF／網頁／截圖）轉換成 JSON 格式，方便我直接批量匯入「跳繩訓練紀錄 App」。
+  function buildAiConvertPrompt() {
+    const aliasHintsByPattern = [
+      { test: /30秒.*(單車|速度)/, hint: "30秒速度跳、30秒單車速度跳、單人繩速度跳比賽(30秒)、30s Speed、SRSS" },
+      { test: /(3|三)分鐘.*(單車|耐力|速度)/, hint: "3分鐘耐力跳、3分鐘速度耐力跳、單人繩速度耐力跳比賽(3分鐘)、3min Endurance、SRSE" },
+      { test: /(2|兩|二)分鐘.*(單車|耐力|速度)/, hint: "2分鐘耐力跳、2分鐘速度耐力跳、單人繩速度耐力跳比賽(2分鐘)、2min Endurance" },
+      { test: /30秒.*(二重|雙搖|雙重)/, hint: "30秒雙搖、30秒雙重跳、30s Double Unders、SRDU" },
+      { test: /30秒.*(前跳|前繩)/, hint: "30秒前跳、30秒前繩、30秒雙腳前跳、30秒基本前跳、30秒前繩雙腳跳" },
+      { test: /30秒.*(後跳|後繩)/, hint: "30秒後跳、30秒後繩、30秒雙腳後跳、30秒後繩雙腳跳" },
+      { test: /三重(耐力)?跳/, hint: "單人繩三重跳比賽、三重跳、個人三重跳、Triple Unders、SRTU" },
+    ];
+
+    const seenNames = new Set();
+    const eventLines = [];
+    for (const ev of state.events || []) {
+      const name = String(ev.name || "").trim();
+      if (!name || seenNames.has(name)) continue;
+      seenNames.add(name);
+      const norm = name.replace(/\s+/g, "").toLowerCase();
+      const matchedHint = aliasHintsByPattern.find((p) => p.test.test(norm));
+      if (matchedHint) {
+        eventLines.push(`   - 「${name}」← 涵蓋：${matchedHint.hint}`);
+      } else {
+        eventLines.push(`   - 「${name}」`);
+      }
+    }
+    // Always ensure standard 2-min & triple hints remain listed if not yet in user's events
+    const fallbackExtras = [
+      { check: /(2|兩|二)分鐘.*(單車|耐力|速度)/, line: "   - 「2分鐘單車步」← 涵蓋：2分鐘耐力跳、2分鐘速度耐力跳、單人繩速度耐力跳比賽(2分鐘)、2min Endurance" },
+      { check: /三重(耐力)?跳/, line: "   - 「單人繩三重跳」← 涵蓋：單人繩三重跳比賽、三重跳、個人三重跳、Triple Unders、SRTU" },
+    ];
+    for (const extra of fallbackExtras) {
+      const alreadyHas = Array.from(seenNames).some((n) => extra.check.test(n.replace(/\s+/g, "").toLowerCase()));
+      if (!alreadyHas) eventLines.push(extra.line);
+    }
+
+    return `請幫我將以下跳繩比賽成績（PDF／網頁／截圖）轉換成 JSON 格式，直接給我JSON檔案，方便我直接批量匯入「跳繩訓練紀錄 App」。
 
 規則：
 1. 只擷取「速度／下數類」項目（略過個人花式得分、ABS、DQ、空白成績）。
 2. 保留同分並列名次（例如兩個第 4 名後直接第 6 名），下數保留 0.5（如 83.5、431.5）。
 3. 不同機構對同一項目命名可能略有不同，請統一轉換成以下標準 eventName：
-   - 「30秒單車步」← 涵蓋：30秒速度跳、30秒單車速度跳、單人繩速度跳比賽(30秒)、30s Speed、SRSS
-   - 「3分鐘單車步」← 涵蓋：3分鐘耐力跳、3分鐘速度耐力跳、單人繩速度耐力跳比賽(3分鐘)、3min Endurance、SRSE
-   - 「2分鐘單車步」← 涵蓋：2分鐘耐力跳、2分鐘速度耐力跳、單人繩速度耐力跳比賽(2分鐘)、2min Endurance
-   - 「30秒二重跳」← 涵蓋：30秒雙搖、30秒雙重跳、30s Double Unders、SRDU
-   - 「30秒前跳」← 涵蓋：30秒雙腳前跳、30秒基本前跳
-   - 「單人繩三重跳」← 涵蓋：單人繩三重跳比賽、三重跳、個人三重跳、Triple Unders、SRTU
+${eventLines.join("\n")}
    - 其他不屬於上述的項目，直接填中文項目名稱。
 4. gender 請用 "M"（男子組）、"F"（女子組）或 "ALL"（男女合併組）。若官方成績表因人數太少把男女組「合併計算」（同一批選手同時出現在男子組與女子組名單內），請合併為單一組別並設為 "ALL"（男女合併組），並可在該組每位選手加上選填欄位 "gender": "M" 或 "F" 標註個別選手性別，不要重複輸出兩次。
 5. tier 請填 "normal"（普通分齡組）或 "challenge"（如 HKRSA 全港分齡賽「個人挑戰賽／挑戰組」）；如屬挑戰組，competitionName 直接填主賽事名（如 "全港分齡跳繩比賽"）並把 tier 設為 "challenge"。
 6. 年齡範圍必須介乎 3 至 99 歲：「15歲或以下」請填 ageMin=3, ageMax=15；「16歲或以上」請填 ageMin=16, ageMax=99。
 7. 若成績表包含選手姓名與隊伍／學校名稱，請一併保留在選填欄位 "name" 與 "team" 內（方便跨比賽查詢對手）。
-8. 請只輸出純 JSON（不要加上 [cite: ...] 等引用標記）；若 PDF 總人數超過 300 人，請分批（例如每次只轉 1 個項目或 2–3 個組別）輸出，避免達到字數上限而被截斷。結構如下：
+8. 請只輸出純 JSON（不要加上 [cite: ...] 等引用標記）；若 PDF 總人數超過 300 人，請分批（例如每次只轉 1 個項目或 2–3 個組別）輸出，避免達到字數上限而被截斷。
+9. 如果"competitionName"包含年份，即只保留比賽名，因為年份訊息在"year"已經有了。例如全港東區跳繩比賽2026， "competitionName":"全港東區跳繩比賽"，"year":"2026"
+結構如下：
 {
   "type": "jump_rope_benchmarks",
   "benchmarks": [
@@ -5019,6 +5113,7 @@
     }
   ]
 }`;
+  }
 
   // --- Event Handlers ---
   el.backBtn.addEventListener("click", navigateBack);
@@ -5166,17 +5261,18 @@
 
   // Batch benchmark import handlers
   el.copyAiPromptBtn.addEventListener("click", async () => {
+    const promptText = buildAiConvertPrompt();
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(AI_CONVERT_PROMPT);
-        showToast("已複製 AI 轉換指令！貼給 AI 並附上 PDF／網址即可");
+        await navigator.clipboard.writeText(promptText);
+        showToast("已複製 AI 轉換指令（已自動同步你的跳繩項目清單）！");
         return;
       }
     } catch (err) {
       // fallback below
     }
     const ta = document.createElement("textarea");
-    ta.value = AI_CONVERT_PROMPT;
+    ta.value = promptText;
     document.body.appendChild(ta);
     ta.select();
     try {
@@ -6032,6 +6128,44 @@
       return;
     }
 
+    const delEvtBtn = e.target.closest("[data-del-bm-evt]");
+    if (delEvtBtn) {
+      e.stopPropagation();
+      const evtKey = delEvtBtn.getAttribute("data-del-bm-evt");
+      const parts = evtKey.split("::");
+      if (parts.length < 3) return;
+      const compYear = parseInt(parts[0], 10);
+      const compName = parts.slice(1, -1).join("::");
+      const evId = parts[parts.length - 1];
+      const evName = getEvent(evId)?.name || "此項目";
+      const targets = state.benchmarks.filter(
+        (b) => b.year === compYear && b.competitionName === compName && (b.eventId || "unknown") === evId
+      );
+      if (targets.length === 0) return;
+      if (!confirm(`確定刪除「${compYear}年 ${compName}」中「${evName}」的全部 ${targets.length} 個組別成績嗎？`)) {
+        return;
+      }
+      pushUndo(`刪除「${evName}」全部組別`);
+      const targetIds = new Set(targets.map((b) => b.id));
+      state.benchmarks = state.benchmarks.filter((b) => !targetIds.has(b.id));
+      expandedBenchmarkEvents.delete(evtKey);
+      saveState();
+      renderBenchmarksList();
+      if (nav.view === "detail") renderDetailView();
+      if (nav.view === "events") renderEventsView();
+      showToast(`已刪除「${evName}」共 ${targets.length} 個組別`, { undoable: true });
+      return;
+    }
+
+    const evtBtn = e.target.closest("[data-toggle-bm-evt]");
+    if (evtBtn) {
+      const evtKey = evtBtn.getAttribute("data-toggle-bm-evt");
+      if (expandedBenchmarkEvents.has(evtKey)) expandedBenchmarkEvents.delete(evtKey);
+      else expandedBenchmarkEvents.add(evtKey);
+      renderBenchmarksList();
+      return;
+    }
+
     const divBtn = e.target.closest("[data-toggle-bm-div]");
     if (divBtn) {
       const bmId = divBtn.getAttribute("data-toggle-bm-div");
@@ -6495,6 +6629,12 @@
         expandedBenchmarkComps.delete(oldKey);
         expandedBenchmarkComps.add(newKey);
       }
+      Array.from(expandedBenchmarkEvents).forEach((k) => {
+        if (k.startsWith(`${oldKey}::`)) {
+          expandedBenchmarkEvents.delete(k);
+          expandedBenchmarkEvents.add(`${newKey}${k.slice(oldKey.length)}`);
+        }
+      });
       saveState();
       renderBenchmarksList();
       if (nav.view === "detail") renderDetailView();
@@ -7369,18 +7509,11 @@
     }
   }
 
-  // iPhone-style Left/Right Edge Swipe Navigation (Back / Forward)
+  // iPhone-style Left/Right Edge Swipe Navigation (Back / Forward, silent without floating pill)
   if (typeof document !== "undefined" && document.addEventListener) {
     let swipeState = null;
     const EDGE_ZONE = 36;
     const TRIGGER_DIST = 68;
-
-    const hideEdgeIndicator = () => {
-      if (el.edgeSwipeIndicator) {
-        el.edgeSwipeIndicator.classList.add("hidden");
-        el.edgeSwipeIndicator.classList.remove("is-left", "is-right");
-      }
-    };
 
     const hasOpenModal = () =>
       [el.editModal, el.cropModal, el.opponentModal, el.avatarLightboxModal, el.batchSummaryModal].some(
@@ -7414,7 +7547,6 @@
         if (!swipeState.active) {
           if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) {
             swipeState = null;
-            hideEdgeIndicator();
             return;
           }
           if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.25) {
@@ -7423,17 +7555,6 @@
         }
         if (!swipeState.active) return;
         swipeState.dx = dx;
-        if (el.edgeSwipeIndicator) {
-          if (swipeState.edge === "left" && dx > 20 && (nav.historyStack.length > 0 || nav.view !== "students")) {
-            el.edgeSwipeIndicator.textContent = dx >= TRIGGER_DIST ? "‹ 放手返回" : "‹ 返回";
-            el.edgeSwipeIndicator.className = "edge-swipe-indicator is-left";
-          } else if (swipeState.edge === "right" && dx < -20 && nav.forwardStack.length > 0) {
-            el.edgeSwipeIndicator.textContent = dx <= -TRIGGER_DIST ? "放手前進 ›" : "前進 ›";
-            el.edgeSwipeIndicator.className = "edge-swipe-indicator is-right";
-          } else {
-            hideEdgeIndicator();
-          }
-        }
       },
       { passive: true }
     );
@@ -7444,7 +7565,6 @@
         if (!swipeState) return;
         const { edge, dx, active } = swipeState;
         swipeState = null;
-        hideEdgeIndicator();
         if (!active) return;
         if (edge === "left" && dx >= TRIGGER_DIST) {
           navigateBack();
@@ -7457,8 +7577,22 @@
 
     document.addEventListener("touchcancel", () => {
       swipeState = null;
-      hideEdgeIndicator();
     });
+  }
+
+  // --- Splash Screen Dismiss ---
+  function dismissLaunchSplash() {
+    const splash = document.getElementById("appSplashScreen");
+    const fill = document.getElementById("splashProgressFill");
+    if (fill) {
+      fill.style.animation = "none";
+      fill.style.width = "100%";
+    }
+    if (splash && !splash.classList.contains("is-done")) {
+      setTimeout(() => {
+        splash.classList.add("is-done");
+      }, 140);
+    }
   }
 
   // Init
@@ -7466,5 +7600,5 @@
   syncSettingsPreferencesUI();
   updateBackupReminderUI();
   goTo("students");
-  hydrateFromIndexedDb();
+  Promise.resolve(hydrateFromIndexedDb()).finally(dismissLaunchSplash);
 })();

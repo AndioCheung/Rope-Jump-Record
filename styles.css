@@ -5134,3 +5134,106 @@ html[data-theme="dark"] .batch-tile-bio {
   text-overflow: ellipsis;
   max-width: 56vw;
 }
+
+/* Benchmarks 3-Level Accordion: Event Selector inside Competition */
+.bm-event-group {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.bm-event-group.is-open {
+  border-color: var(--primary);
+}
+
+.bm-event-header-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 10px;
+  background: var(--surface);
+}
+
+.bm-event-header-wrap:hover {
+  background: var(--surface-subtle);
+}
+
+.bm-event-header {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  padding: 12px 10px 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.bm-event-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bm-event-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bm-event-chevron {
+  color: var(--primary);
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.bm-event-count-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bm-event-body {
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+html[data-theme="dark"] .bm-event-group {
+  background: #131d2f;
+  border-color: #2c3e5a;
+}
+
+html[data-theme="dark"] .bm-event-header-wrap {
+  background: #131d2f;
+}
+
+html[data-theme="dark"] .bm-event-header-wrap:hover {
+  background: #1a2740;
+}
+
+html[data-theme="dark"] .bm-event-header {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .bm-event-body {
+  background: #0d1626;
+  border-top-color: #24344f;
+}

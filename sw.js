@@ -1,4 +1,4 @@
-const CACHE_NAME = "jump-rope-coach-cache-v37";
+const CACHE_NAME = "jump-rope-coach-cache-v43";
 const ASSETS = [
   "./",
   "./index.html",
@@ -38,45 +38,38 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-function fetchWithTimeout(request, ms) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("timeout")), ms);
-    fetch(request, { cache: "no-cache" })
-      .then((res) => {
-        clearTimeout(timer);
-        resolve(res);
-      })
-      .catch((err) => {
-        clearTimeout(timer);
-        reject(err);
-      });
-  });
-}
-
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
-  // Network-first (2.5s timeout) so updates appear immediately online,
-  // with instant fallback to offline cache when in a gym with no/poor signal.
+  // Stale-While-Revalidate (Cache-First + background refresh):
+  // Launches near-instantly (~20-50ms) with zero black-screen network wait on iPhone,
+  // while quietly refreshing assets in the background whenever online.
   event.respondWith(
-    fetchWithTimeout(event.request, 2500)
-      .then((response) => {
-        if (response && response.status === 200 && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      })
-      .catch(() =>
-        caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-          if (cached) return cached;
-          if (event.request.mode === "navigate") {
-            return caches.match("./index.html");
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+      const networkFetch = fetch(event.request, { cache: "no-cache" })
+        .then((response) => {
+          if (response && response.status === 200 && response.type === "basic") {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           }
-          return new Response("Offline", { status: 503, statusText: "Offline" });
+          return response;
         })
-      )
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(networkFetch);
+        return cached;
+      }
+
+      return networkFetch.then((res) => {
+        if (res) return res;
+        if (event.request.mode === "navigate") {
+          return caches.match("./index.html");
+        }
+        return new Response("Offline", { status: 503, statusText: "Offline" });
+      });
+    })
   );
 });

@@ -14,9 +14,43 @@
   <script>
     (function(){try{var t=localStorage.getItem("jump_rope_theme_v1")||"auto";var dark=t==="dark"||(t==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"dark":"light";}catch(e){}})();
   </script>
+  <style>
+    #appSplashScreen{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#f5f7f6;transition:opacity .26s ease,visibility .26s ease;}
+    html[data-theme="dark"] #appSplashScreen{background:#0b1120;}
+    #appSplashScreen.is-done{opacity:0;visibility:hidden;pointer-events:none;}
+    .splash-logo{width:84px;height:84px;border-radius:22px;box-shadow:0 14px 32px rgba(15,118,110,.26);animation:splashLogoIn .38s cubic-bezier(.22,1,.36,1);}
+    .splash-bar-track{width:176px;height:6px;border-radius:999px;background:rgba(15,118,110,.15);overflow:hidden;}
+    html[data-theme="dark"] .splash-bar-track{background:rgba(45,212,191,.18);}
+    .splash-bar-fill{width:28%;height:100%;border-radius:999px;background:linear-gradient(90deg,#0f766e,#14b8a6,#2dd4bf);transition:width .24s ease;animation:splashBootFill 1.2s ease-out forwards;}
+    @keyframes splashLogoIn{0%{opacity:0;transform:scale(.86);}100%{opacity:1;transform:scale(1);}}
+    @keyframes splashBootFill{0%{width:16%;}100%{width:78%;}}
+  </style>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Instant Zero-Delay Launch Splash Screen -->
+  <div id="appSplashScreen" role="status" aria-label="載入中">
+    <svg class="splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
+      <defs>
+        <linearGradient id="splashLogoBg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0f766e"/>
+          <stop offset="100%" stop-color="#14b8a6"/>
+        </linearGradient>
+      </defs>
+      <rect width="512" height="512" rx="112" fill="url(#splashLogoBg)"/>
+      <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M128 344c44 52 116 52 160 0 52-62 52-186 0-248-44-52-116-52-160 0"/>
+        <path d="M384 168c-44-52-116-52-160 0-52 62-52 186 0 248 44 52 116 52 160 0"/>
+      </g>
+      <circle cx="256" cy="256" r="34" fill="#ffffff"/>
+    </svg>
+    <div class="splash-bar-track" aria-hidden="true">
+      <div id="splashProgressFill" class="splash-bar-fill"></div>
+    </div>
+  </div>
+  <script>
+    setTimeout(function(){var s=document.getElementById("appSplashScreen");if(s&&!s.classList.contains("is-done")){s.classList.add("is-done");}},3500);
+  </script>
   <div class="app-shell">
     <!-- Top Header -->
     <header id="appTopbar" class="topbar">
@@ -560,7 +594,7 @@
             </div>
             <div class="status-row">
               <span class="status-key">版本編號</span>
-              <span class="status-val">v3.21</span>
+              <span class="status-val">v3.27</span>
             </div>
           </div>
 
@@ -699,7 +733,7 @@
             </button>
           </div>
 
-          <div class="settings-version-foot">App 版本：v3.21</div>
+          <div class="settings-version-foot">App 版本：v3.27</div>
         </div>
       </section>
 
@@ -919,9 +953,6 @@
     </svg>
   </button>
 
-  <!-- iPhone-style Edge Swipe Indicator -->
-  <div id="edgeSwipeIndicator" class="edge-swipe-indicator hidden" aria-hidden="true"></div>
-
   <!-- Lightweight PB Celebration Confetti Layer -->
   <div id="pbCelebrationBurst" class="pb-confetti-layer" aria-hidden="true"></div>
 
@@ -931,6 +962,6 @@
     <button type="button" id="toastUndoBtn" class="toast-undo-btn hidden">↶ 復原</button>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
