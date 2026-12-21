@@ -19,7 +19,7 @@
 <body>
   <div class="app-shell">
     <!-- Top Header -->
-    <header class="topbar">
+    <header id="appTopbar" class="topbar">
       <div class="topbar-inner">
         <div class="brand-group" id="topbarBrandGroup">
           <button id="backBtn" class="icon-btn hidden" type="button" aria-label="返回上一頁">
@@ -28,19 +28,7 @@
             </svg>
             <span class="back-label">返回</span>
           </button>
-          <div class="brand" id="homeLogoBtn" role="button" tabindex="0">
-            <span class="brand-badge" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 17c2.5 3 6.5 3 9 0 3-3.5 3-10.5 0-14-2.5-3-6.5-3-9 0"/>
-                <path d="M20 7c-2.5-3-6.5-3-9 0-3 3.5-3 10.5 0 14 2.5 3 6.5 3 9 0"/>
-                <circle cx="12" cy="12" r="2"/>
-              </svg>
-            </span>
-            <div class="brand-text">
-              <div class="brand-title">跳繩訓練紀錄</div>
-              <div class="brand-sub" id="breadcrumbText">所有學生</div>
-            </div>
-          </div>
+          <div class="topbar-subpage-title hidden" id="breadcrumbText"></div>
         </div>
 
         <div class="topbar-actions">
@@ -50,6 +38,19 @@
               <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
             </svg>
             <span class="hide-sm">復原</span>
+          </button>
+          <button id="topbarBatchBtn" class="ghost-btn topbar-icon-btn hide-mobile-tab" type="button" title="課堂批量記分" aria-label="批量記分">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span class="hide-sm">批量記分</span>
+          </button>
+          <button id="topbarStudentsBtn" class="ghost-btn topbar-icon-btn hide-mobile-tab is-active" type="button" title="學生名單" aria-label="學生">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span class="hide-sm">學生</span>
           </button>
           <button id="opponentsBtn" class="ghost-btn topbar-icon-btn hide-mobile-tab" type="button" title="對手與繩會查詢" aria-label="對手與繩會查詢">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -82,39 +83,37 @@
     <main class="main-container">
       <!-- VIEW 1: Students List (Clean & Simple) -->
       <section id="viewStudents" class="view active" aria-label="學生列表">
-        <div class="home-header">
-          <div>
-            <h1>學生名單</h1>
-            <p class="muted-text">點擊學生查看項目與進度折線圖，或使用「批量記分」一次記錄全班成績。</p>
+        <div class="students-header-card">
+          <div class="home-header">
+            <div>
+              <h1>學生名單</h1>
+            </div>
+            <div class="home-header-actions">
+              <button id="openAddStudentBtn" type="button" class="primary-btn">+ 新增學生</button>
+            </div>
           </div>
-          <div class="home-header-actions">
-            <button id="homeBatchBtn" type="button" class="secondary-btn">⚡ 課堂批量記分</button>
-            <button id="openAddStudentBtn" type="button" class="primary-btn">+ 新增學生</button>
+
+          <div class="toolbar-row">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input id="studentSearchInput" type="search" placeholder="搜尋學生名字或標籤..." />
+            </div>
+            <div class="toolbar-right-tools">
+              <select id="studentSortSelect" class="select-control student-sort-select" aria-label="排序方式">
+                <option value="todayClass">📅 今日上堂優先</option>
+                <option value="recent">🕒 最近練習優先</option>
+                <option value="name">🔤 按姓名排序</option>
+                <option value="age">🎂 按年齡排序</option>
+              </select>
+              <div class="summary-pill" id="studentCountPill">共 0 位學生</div>
+            </div>
           </div>
+
+          <!-- Multi-Tag Filter Bar -->
+          <div id="tagFilterBar" class="tag-filter-bar hidden" aria-label="依標籤篩選學生"></div>
         </div>
-
-        <div class="toolbar-row">
-          <div class="search-box">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            <input id="studentSearchInput" type="search" placeholder="搜尋學生名字或標籤..." />
-          </div>
-          <div class="toolbar-right-tools">
-            <select id="studentSortSelect" class="select-control student-sort-select" aria-label="排序方式">
-              <option value="todayClass">📅 今日上堂優先</option>
-              <option value="recent">🕒 最近練習優先</option>
-              <option value="name">🔤 按姓名排序</option>
-              <option value="age">🎂 按年齡排序</option>
-            </select>
-            <div class="summary-pill" id="studentCountPill">共 0 位學生</div>
-          </div>
-        </div>
-
-        <div id="todayClassBanner" class="today-class-banner hidden"></div>
-
-        <!-- Multi-Tag Filter Bar -->
-        <div id="tagFilterBar" class="tag-filter-bar hidden" aria-label="依標籤篩選學生"></div>
 
         <div id="studentsGrid" class="students-grid"></div>
         <div id="studentsEmpty" class="empty-state hidden">
@@ -132,7 +131,7 @@
       <section id="viewEvents" class="view hidden" aria-label="選擇跳繩項目">
         <div class="student-banner">
           <div class="student-banner-left">
-            <button id="activeStudentAvatarBtn" class="avatar-btn" type="button" title="點擊更改學生頭像">
+            <button id="activeStudentAvatarBtn" class="avatar-btn" type="button" title="點擊放大或編輯頭像">
               <div id="activeStudentAvatar" class="avatar-lg"></div>
               <span class="avatar-edit-badge" aria-hidden="true">✎</span>
             </button>
@@ -140,9 +139,9 @@
               <div class="student-title-row">
                 <h1 id="activeStudentName">學生姓名</h1>
                 <span id="activeStudentBio" class="bio-pill hidden"></span>
+                <span id="activeStudentEligibility" class="eligibility-pill hidden"></span>
                 <div id="activeStudentTags" class="tags-wrap"></div>
               </div>
-              <p id="activeStudentMeta" class="muted-text">請選擇下方跳繩項目開始記錄或查看趨勢</p>
             </div>
           </div>
           <div class="student-banner-actions">
@@ -155,10 +154,12 @@
         <!-- Podium Competition Recommendations Summary -->
         <div id="studentRecommendCard" class="recommend-card hidden" aria-label="參賽奪獎推介"></div>
 
+        <!-- Student Competition Achievements / Resume -->
+        <div id="studentAchievementsCard" class="achievements-card" aria-label="參賽履歷與獲獎紀錄"></div>
+
         <div class="section-header">
           <div>
             <h2>選擇跳繩項目</h2>
-            <p class="muted-text">點擊任何項目，即可直接輸入今次下數、查看折線圖及比賽水準對比</p>
           </div>
           <button id="quickAddEventBtn" type="button" class="secondary-btn">+ 新增自訂項目</button>
         </div>
@@ -185,7 +186,6 @@
         <div class="entry-card">
           <div class="entry-card-header">
             <h2>記錄今次下數</h2>
-            <div class="live-clock" id="liveClockBadge">目前時間：--</div>
           </div>
           <form id="recordForm" class="record-form">
             <div class="score-input-wrap">
@@ -270,7 +270,6 @@
           <div class="chart-header">
             <div>
               <h2>進度趨勢折線圖</h2>
-              <p class="muted-text" id="chartSubtitle">清晰顯示不同日期的下數變化（進步／退步一目了然）</p>
             </div>
             <div class="chart-filters" role="group" aria-label="篩選顯示範圍">
               <button type="button" class="filter-chip active" data-range="all">全部</button>
@@ -349,10 +348,7 @@
       <section id="viewBatch" class="view hidden" aria-label="課堂批量記分">
         <div class="batch-header-card">
           <div class="batch-title-row">
-            <div>
-              <h1>⚡ 課堂批量記分模式</h1>
-              <p class="muted-text">先選定今輪項目與班別標籤，學生逐一匯報成績時直接輸入下數，無須反覆切換頁面（按 Enter 自動跳下一位）。</p>
-            </div>
+            <h1>⚡ 課堂批量記分模式</h1>
             <div class="batch-saved-counter" id="batchSessionCounter">本輪已記 0 人</div>
           </div>
 
@@ -360,17 +356,6 @@
             <div class="field-box">
               <label class="field-label" for="batchEventSelect">今輪跳繩項目</label>
               <select id="batchEventSelect" class="select-control"></select>
-            </div>
-            <div class="field-box">
-              <label class="field-label" for="batchDateTime">記錄日期與時間</label>
-              <div class="datetime-row">
-                <input id="batchDateTime" type="datetime-local" />
-                <button type="button" id="batchResetNowBtn" class="mini-btn">現在</button>
-              </div>
-            </div>
-            <div class="field-box">
-              <label class="field-label" for="batchSearchInput">快速篩選名字</label>
-              <input id="batchSearchInput" type="search" placeholder="輸入名字快速定位..." />
             </div>
           </div>
 
@@ -431,65 +416,61 @@
       <!-- VIEW 7: Competition Benchmarks Page (歷年比賽成績庫) -->
       <section id="viewBenchmarks" class="view hidden" aria-label="歷年比賽成績庫">
         <div class="page-card stack-gap">
-          <div class="page-header">
+          <div class="page-header page-header-row">
             <h1>歷年比賽成績庫</h1>
-            <p class="muted-text">輸入或一鍵批量匯入各項目歷年比賽組別與名次（支援並列名次與全組前 XX% 對比）。</p>
+            <button type="button" id="openAddBenchmarkBtn" class="primary-btn">+ 新增成績</button>
           </div>
 
-          <!-- AI / PDF / JSON Batch Benchmark Importer -->
-          <div class="bm-import-bar">
-            <div class="bm-import-copy">
-              <strong>📥 批量匯入比賽成績（PDF AI 自動轉換 / JSON）</strong>
-              <span>直接選取官方成績 PDF 或截圖，由內建 Gemini AI 自動轉換並預覽；亦可匯入已轉好的 JSON 檔，絕不影響學生資料。</span>
-            </div>
-            <div class="bm-import-actions">
-              <button type="button" id="bmImportPdfTriggerBtn" class="primary-btn">📄 匯入 PDF／截圖（AI 轉換）</button>
-              <input id="bmImportPdfInput" type="file" accept=".pdf,application/pdf,image/*" hidden />
-              <label class="secondary-btn" style="cursor:pointer;">
-                <span>選擇 JSON 匯入</span>
-                <input id="bmImportFileInput" type="file" accept=".json,application/json" hidden />
-              </label>
-              <button type="button" id="toggleAiKeyBoxBtn" class="ghost-btn">⚙️ 設定 AI 金鑰</button>
-              <button type="button" id="copyAiPromptBtn" class="ghost-btn">📋 複製指令</button>
-            </div>
-
-            <!-- Inline Gemini API Key Setup & Status -->
-            <div id="aiKeyConfigBox" class="ai-key-box hidden">
-              <div class="ai-key-head">
-                <strong>🔑 設定免費 Google Gemini API Key（只儲存在本機）</strong>
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="ai-key-link">免費申請金鑰 ↗</a>
-              </div>
-              <p class="muted-text" style="margin:0;font-size:0.8rem;">
-                本 App 為純離線網頁，沒有後台伺服器。在上方 Google AI Studio 免費建立一組 API Key 貼在下方，即可直接在 App 內一鍵上傳 PDF 轉換成績（金鑰只存在你部手機，匯出備份不會外洩）。
-              </p>
-              <div class="ai-key-row">
-                <input id="geminiApiKeyInput" type="password" placeholder="貼上你的 Gemini API Key（以 AIza 開頭）..." autocomplete="off" />
-                <button type="button" id="saveAiKeyBtn" class="primary-btn">儲存金鑰</button>
-                <button type="button" id="clearAiKeyBtn" class="ghost-btn hidden">清除</button>
-              </div>
-            </div>
-
-            <!-- Inline AI Conversion Loading Indicator -->
-            <div id="bmAiLoadingBar" class="ai-loading-bar hidden" role="status" aria-live="polite">
-              <span class="ai-spinner" aria-hidden="true"></span>
-              <span id="bmAiLoadingText">正在透過 Gemini AI 解析 PDF 成績，請稍候約 10–30 秒...</span>
+          <div class="bm-list-header">
+            <strong>已儲存的比賽基準</strong>
+            <div class="bm-list-tools">
+              <select id="bmFilterEvent" class="select-control bm-filter-select">
+                <option value="ALL">全部項目</option>
+              </select>
             </div>
           </div>
+          <div id="benchmarksList" class="benchmarks-list"></div>
+        </div>
+      </section>
 
-          <!-- Inline Batch Benchmark Import Preview -->
-          <div id="bmImportPreviewCard" class="merge-inline-card hidden">
-            <div class="merge-inline-header">
-              <strong>批量匯入比賽成績預覽</strong>
-              <button type="button" id="cancelBmImportBtn" class="mini-btn">取消</button>
+      <!-- VIEW 7B: Add / Import / Edit Competition Benchmarks Page (新增或匯入比賽成績) -->
+      <section id="viewBenchmarkEditor" class="view hidden" aria-label="新增或匯入比賽成績">
+        <div class="page-card stack-gap">
+          <div class="page-header">
+            <h1 id="benchmarkEditorTitle">新增比賽成績</h1>
+          </div>
+
+          <!-- AI / JSON Batch Benchmark Importer -->
+          <div id="bmImportSection" class="stack-gap">
+            <div class="bm-import-bar">
+              <div class="bm-import-copy">
+                <strong>📥 批量匯入比賽成績（AI 轉換檔 / JSON）</strong>
+                <span>將 PDF／網頁交給 AI 轉成標準 JSON 後，一鍵匯入全部年齡組別，不會影響學生資料。</span>
+              </div>
+              <div class="bm-import-actions">
+                <label class="primary-btn" style="cursor:pointer;">
+                  <span>選擇 JSON 批量匯入</span>
+                  <input id="bmImportFileInput" type="file" accept=".json,application/json" hidden />
+                </label>
+                <button type="button" id="copyAiPromptBtn" class="secondary-btn">📋 複製 AI 轉換指令</button>
+              </div>
             </div>
-            <p id="bmImportSummaryText" class="muted-text"></p>
-            <div id="bmImportSelectBar" class="bm-import-select-bar hidden">
-              <button type="button" id="bmImportSelectAllBtn" class="mini-btn">全選可匯入</button>
-              <button type="button" id="bmImportDeselectAllBtn" class="mini-btn">全部取消</button>
-            </div>
-            <div id="bmImportPreviewList" class="bm-import-preview-list"></div>
-            <div class="merge-actions-stack">
-              <button type="button" id="confirmBmImportBtn" class="primary-btn">✓ 確認批量匯入全部組別</button>
+
+            <!-- Inline Batch Benchmark Import Preview -->
+            <div id="bmImportPreviewCard" class="merge-inline-card hidden">
+              <div class="merge-inline-header">
+                <strong>批量匯入比賽成績預覽</strong>
+                <button type="button" id="cancelBmImportBtn" class="mini-btn">取消</button>
+              </div>
+              <p id="bmImportSummaryText" class="muted-text"></p>
+              <div id="bmImportSelectBar" class="bm-import-select-bar hidden">
+                <button type="button" id="bmImportSelectAllBtn" class="mini-btn">全選可匯入</button>
+                <button type="button" id="bmImportDeselectAllBtn" class="mini-btn">全部取消</button>
+              </div>
+              <div id="bmImportPreviewList" class="bm-import-preview-list"></div>
+              <div class="merge-actions-stack">
+                <button type="button" id="confirmBmImportBtn" class="primary-btn">✓ 確認批量匯入全部組別</button>
+              </div>
             </div>
           </div>
 
@@ -501,7 +482,7 @@
               </div>
               <div class="field-box span-2">
                 <label class="field-label" for="bmName">比賽名稱</label>
-                <input id="bmName" type="text" maxlength="50" placeholder="例如：東區錦標賽、年度香港跳繩分齡賽" required />
+                <input id="bmName" type="text" maxlength="50" placeholder="例如：東區錦標賽、全港分齡跳繩比賽" required />
               </div>
               <div class="field-box">
                 <label class="field-label" for="bmEvent">跳繩項目</label>
@@ -512,7 +493,14 @@
                 <select id="bmGender" class="select-control">
                   <option value="M">男子組</option>
                   <option value="F">女子組</option>
-                  <option value="ALL">混合／男女不限</option>
+                  <option value="ALL">男女合併組</option>
+                </select>
+              </div>
+              <div class="field-box">
+                <label class="field-label" for="bmTier">組別級別</label>
+                <select id="bmTier" class="select-control">
+                  <option value="normal">普通組</option>
+                  <option value="challenge">挑戰組</option>
                 </select>
               </div>
               <div class="field-box">
@@ -543,17 +531,6 @@
               <button type="submit" id="bmSubmitBtn" class="primary-btn">儲存比賽成績</button>
             </div>
           </form>
-
-          <div class="bm-list-header">
-            <strong>已儲存的比賽基準</strong>
-            <div class="bm-list-tools">
-              <button type="button" id="openOpponentsFromBmBtn" class="secondary-btn" style="padding:6px 11px;font-size:0.84rem;">🔎 對手與繩會查詢</button>
-              <select id="bmFilterEvent" class="select-control bm-filter-select">
-                <option value="ALL">全部項目</option>
-              </select>
-            </div>
-          </div>
-          <div id="benchmarksList" class="benchmarks-list"></div>
         </div>
       </section>
 
@@ -578,8 +555,12 @@
               <span id="lastSyncInfo" class="status-val">上次備份／同步：尚未記錄</span>
             </div>
             <div class="status-row">
+              <span class="status-key">儲存空間</span>
+              <span id="storageUsageInfo" class="status-val">計算中...</span>
+            </div>
+            <div class="status-row">
               <span class="status-key">版本編號</span>
-              <span class="status-val">v3.4</span>
+              <span class="status-val">v3.21</span>
             </div>
           </div>
 
@@ -635,7 +616,6 @@
         <div class="page-card page-card-narrow stack-gap">
           <div class="page-header">
             <h1>設定</h1>
-            <p class="muted-text">外觀主題、分齡計算方式、上課時間標籤及資料備份同步。</p>
           </div>
 
           <!-- Appearance & Age Calculation Preferences -->
@@ -643,12 +623,21 @@
             <div class="pref-row">
               <div>
                 <strong>外觀主題</strong>
-                <div class="muted-text">自由選擇淺色、深色，或自動跟隨 iPhone 系統外觀</div>
               </div>
               <div id="themeSegmented" class="segmented-control" role="group" aria-label="外觀主題">
                 <button type="button" class="seg-btn" data-theme-choice="auto">自動</button>
                 <button type="button" class="seg-btn" data-theme-choice="light">淺色</button>
                 <button type="button" class="seg-btn" data-theme-choice="dark">深色</button>
+              </div>
+            </div>
+            <div class="pref-divider"></div>
+            <div class="pref-row">
+              <div>
+                <strong>版面顯示方式</strong>
+              </div>
+              <div id="studentLayoutSegmented" class="segmented-control" role="group" aria-label="版面顯示方式">
+                <button type="button" class="seg-btn" data-student-layout="list">列表</button>
+                <button type="button" class="seg-btn" data-student-layout="grid">卡片</button>
               </div>
             </div>
             <div class="pref-divider"></div>
@@ -710,7 +699,7 @@
             </button>
           </div>
 
-          <div class="settings-version-foot">App 版本：v3.4</div>
+          <div class="settings-version-foot">App 版本：v3.21</div>
         </div>
       </section>
 
@@ -719,7 +708,6 @@
         <div class="page-card stack-gap">
           <div class="page-header">
             <h1>對手與繩會查詢</h1>
-            <p class="muted-text">依年齡、性別、比賽名稱、繩會／學校或項目快速篩選，盤點對手陣容與歷次成績。</p>
           </div>
 
           <div class="opp-search-toolbar">
@@ -743,7 +731,7 @@
                   <option value="ALL">全部性別</option>
                   <option value="M">男子組</option>
                   <option value="F">女子組</option>
-                  <option value="all">混合組</option>
+                  <option value="MIXED">男女合併組</option>
                 </select>
               </div>
               <div class="opp-filter-field">
@@ -852,20 +840,35 @@
     </div>
   </div>
 
+  <!-- Modal: Batch Scoring Session Ranking Summary -->
+  <div id="batchSummaryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="batchSummaryModalTitle">
+    <div class="modal-card modal-sm batch-summary-modal-card">
+      <div class="modal-header">
+        <h3 id="batchSummaryModalTitle">🏆 今輪成績榜</h3>
+        <button type="button" class="close-modal-btn" data-close="batchSummaryModal" aria-label="關閉">✕</button>
+      </div>
+      <div id="batchSummaryModalBody" class="modal-body stack-gap"></div>
+      <div class="modal-footer batch-summary-footer">
+        <button type="button" id="batchSummaryCopyBtn" class="secondary-btn">📤 複製戰報</button>
+        <button type="button" class="primary-btn" data-close="batchSummaryModal">完成</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Bottom Tab Bar -->
   <nav id="mobileBottomNav" class="bottom-tab-bar" aria-label="主要導覽">
+    <button type="button" class="bottom-tab-btn" data-nav-tab="batch">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+      </svg>
+      <span>批量記分</span>
+    </button>
     <button type="button" class="bottom-tab-btn active" data-nav-tab="students">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
         <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
       </svg>
       <span>學生</span>
-    </button>
-    <button type="button" class="bottom-tab-btn" data-nav-tab="batch">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-      </svg>
-      <span>批量記分</span>
     </button>
     <button type="button" class="bottom-tab-btn" data-nav-tab="benchmarks">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -893,6 +896,31 @@
       <span>設定</span>
     </button>
   </nav>
+
+  <!-- Modal: Enlarged Student Avatar Lightbox -->
+  <div id="avatarLightboxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="avatarLightboxName">
+    <div class="avatar-lightbox-card">
+      <button type="button" class="avatar-lightbox-close" data-close="avatarLightboxModal" aria-label="關閉">✕</button>
+      <img id="avatarLightboxImg" class="avatar-lightbox-img" src="" alt="學生放大頭像" />
+      <div class="avatar-lightbox-footer">
+        <strong id="avatarLightboxName"></strong>
+        <div class="avatar-lightbox-actions">
+          <button type="button" id="avatarLightboxCropBtn" class="secondary-btn" style="padding:6px 11px;font-size:0.84rem;">剪裁頭像</button>
+          <button type="button" id="avatarLightboxEditBtn" class="ghost-btn" style="padding:6px 11px;font-size:0.84rem;">更改頭像</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Scroll-to-Top Button (all pages) -->
+  <button type="button" id="scrollToTopBtn" class="scroll-top-btn hidden" aria-label="回到頂部" title="回到頂部">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="18 15 12 9 6 15"/>
+    </svg>
+  </button>
+
+  <!-- iPhone-style Edge Swipe Indicator -->
+  <div id="edgeSwipeIndicator" class="edge-swipe-indicator hidden" aria-hidden="true"></div>
 
   <!-- Lightweight PB Celebration Confetti Layer -->
   <div id="pbCelebrationBurst" class="pb-confetti-layer" aria-hidden="true"></div>
